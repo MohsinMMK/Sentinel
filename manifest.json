@@ -1,0 +1,17 @@
+{
+  "name": "Sentinel Operations",
+  "short_name": "Sentinel",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "description": "Fire, Safety & Concierge Management App",
+  "icons": [
+    {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Shield_icon.svg/512px-Shield_icon.svg.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

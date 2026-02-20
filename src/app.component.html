@@ -1,0 +1,907 @@
+<!-- Root Emulator Wrapper - Receives 'dark' class dynamically -->
+<div [class.dark]="isDarkMode()" class="h-screen w-full sm:h-[844px] sm:w-[390px] relative flex flex-col sm:rounded-[40px] sm:border-[8px] sm:border-slate-900 sm:shadow-[0_20px_50px_rgba(0,0,0,0.5)] overflow-hidden transition-colors duration-500">
+  
+  <!-- Main inner container handling background -->
+  <div class="absolute inset-0 bg-[#f8fafc] dark:bg-[#141218] text-slate-900 dark:text-slate-100 transition-colors duration-500 flex flex-col overflow-hidden">
+
+    <!-- Ambient Decorative Background Blobs -->
+    <div class="absolute top-[-10%] left-[-10%] w-72 h-72 bg-indigo-400/30 dark:bg-indigo-600/20 rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-[64px] animate-blob pointer-events-none z-0 transition-opacity duration-500"></div>
+    <div class="absolute top-[20%] right-[-10%] w-72 h-72 bg-emerald-400/30 dark:bg-emerald-600/10 rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-[64px] animate-blob animation-delay-2000 pointer-events-none z-0 transition-opacity duration-500"></div>
+    <div class="absolute bottom-[10%] left-[10%] w-72 h-72 bg-purple-400/30 dark:bg-purple-600/20 rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-[64px] animate-blob animation-delay-4000 pointer-events-none z-0 transition-opacity duration-500"></div>
+
+    <!-- Simulated Android Status Bar -->
+    <div class="h-7 w-full flex justify-between items-center px-5 text-[11px] font-medium z-50 transition-colors duration-300 relative"
+         [class.bg-red-700]="sosState() === 'active'"
+         [class.text-white]="sosState() === 'active'"
+         [class.bg-white/50]="sosState() !== 'active' && !isDarkMode()"
+         [class.bg-[#141218]/50]="sosState() !== 'active' && isDarkMode()"
+         [class.text-slate-900]="sosState() !== 'active' && !isDarkMode()"
+         [class.text-slate-200]="sosState() !== 'active' && isDarkMode()">
+      <span>{{ currentTimeString() }}</span>
+      <div class="flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21.5L1.5 6.5C1.8 6.2 5.5 3.5 12 3.5C18.5 3.5 22.2 6.2 22.5 6.5L12 21.5Z"></path></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 3H3C2.4 3 2 3.4 2 4V20C2 20.6 2.4 21 3 21H21C21.6 21 22 20.6 22 20V4C22 3.4 21.6 3 21 3ZM10 17H7V10H10V17ZM17 17H14V7H17V17Z"></path></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="2" y="7" width="18" height="10" rx="2"></rect><path d="M22 11V13C22 13.6 21.6 14 21 14H20V10H21C21.6 10 22 10.4 22 11Z"></path></svg>
+      </div>
+    </div>
+
+    <!-- Android Material 3 Top App Bar (Glassmorphic) -->
+    <header class="h-16 flex items-center justify-between px-4 z-40 transition-colors duration-300 relative border-b border-white/20 dark:border-white/5 glass-card shadow-sm"
+            [class.bg-red-600]="sosState() === 'active'"
+            [class.animate-pulse-bg]="sosState() === 'active'"
+            [class.bg-white/70]="sosState() !== 'active' && !isDarkMode()"
+            [class.dark:bg-[#141218]/70]="sosState() !== 'active' && isDarkMode()">
+      <h1 class="text-[22px] font-normal tracking-tight transition-colors drop-shadow-sm"
+          [class.text-white]="sosState() === 'active' || isDarkMode()"
+          [class.text-slate-900]="sosState() !== 'active' && !isDarkMode()">
+        @if (sosState() === 'active') { EMERGENCY ACTIVE } @else { Sentinel }
+      </h1>
+      @if (sosState() === 'active') {
+        <button (click)="resolveSos()" class="text-white font-medium text-sm tracking-wider uppercase px-4 py-1.5 rounded-full bg-black/20 hover:bg-black/30 backdrop-blur-md transition-colors border border-white/30 shadow-lg active:scale-95">Resolve</button>
+      } @else {
+        <button (click)="openSettings()" class="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-100 to-white dark:from-indigo-900 dark:to-slate-800 flex items-center justify-center text-indigo-900 dark:text-indigo-100 font-medium text-sm active:scale-90 hover:scale-105 transition-all shadow-[0_4px_10px_rgba(0,0,0,0.05)] dark:shadow-[0_4px_10px_rgba(0,0,0,0.3)] border border-white/50 dark:border-white/10">AC</button>
+      }
+    </header>
+
+    <!-- Content Area -->
+    <main class="flex-1 overflow-y-auto px-4 pb-28 pt-4 space-y-5 relative z-10 scroll-smooth">
+      
+      @if (currentView() === 'dashboard') {
+        <div class="flex justify-between items-end animate-slide-up" style="animation-duration: 0.3s;">
+          <div>
+            <h2 class="text-[28px] font-bold text-slate-900 dark:text-slate-100 leading-tight transition-colors drop-shadow-sm">Good {{ greeting() }},<br>Alex</h2>
+            <p class="text-slate-600 dark:text-slate-400 text-sm mt-1 transition-colors font-medium">Lead Concierge • Main Desk</p>
+          </div>
+        </div>
+
+        <!-- Clock In Widget (Glass Card) -->
+        <div class="bg-white/60 dark:bg-slate-800/40 glass-card border border-white/60 dark:border-white/5 rounded-[24px] p-5 flex items-center justify-between transition-all duration-300 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] dark:hover:shadow-[0_8px_30px_rgb(0,0,0,0.2)] hover:-translate-y-0.5 mt-4 animate-slide-up" style="animation-duration: 0.4s;">
+          <div class="flex items-center gap-4">
+             <div class="w-12 h-12 rounded-full flex items-center justify-center transition-colors duration-500 shadow-inner"
+                  [class.bg-emerald-100]="isClockedIn()" [class.dark:bg-emerald-500/20]="isClockedIn()"
+                  [class.text-emerald-600]="isClockedIn()" [class.dark:text-emerald-400]="isClockedIn()"
+                  [class.bg-slate-200/80]="!isClockedIn()" [class.dark:bg-slate-700/80]="!isClockedIn()"
+                  [class.text-slate-500]="!isClockedIn()" [class.dark:text-slate-400]="!isClockedIn()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+             </div>
+             <div>
+               <p class="font-bold text-[16px] text-slate-900 dark:text-slate-100 leading-tight transition-colors">
+                 @if (isClockedIn()) { Shift Active } @else { Not Clocked In }
+               </p>
+               <p class="text-[13px] font-medium text-slate-500 dark:text-slate-400 transition-colors mt-0.5">
+                 @if (isClockedIn()) { Duration: <span class="text-emerald-600 dark:text-emerald-400 font-bold font-mono">{{clockInDuration()}}</span> } 
+                 @else { Tap to start shift }
+               </p>
+             </div>
+          </div>
+          <button (click)="toggleClockIn()" 
+                  class="px-5 py-2.5 rounded-full text-[14px] font-bold transition-all duration-300 active:scale-90 hover:scale-105"
+                  [class.bg-gradient-to-r]="!isClockedIn()" [class.from-emerald-500]="!isClockedIn()" [class.to-emerald-600]="!isClockedIn()" [class.text-white]="!isClockedIn()" [class.shadow-lg]="!isClockedIn()" [class.shadow-emerald-500/30]="!isClockedIn()"
+                  [class.bg-slate-200/80]="isClockedIn()" [class.dark:bg-slate-700/80]="isClockedIn()" [class.text-slate-700]="isClockedIn()" [class.dark:text-slate-300]="isClockedIn()">
+            @if (isClockedIn()) { End } @else { Start }
+          </button>
+        </div>
+
+        <!-- Quick Actions Grid -->
+        <div class="animate-slide-up" style="animation-duration: 0.5s;">
+          <h3 class="text-[13px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3 transition-colors px-1 mt-4">Quick Actions</h3>
+          <div class="grid grid-cols-4 gap-3">
+            <button (click)="openAddLog('package')" class="flex flex-col items-center justify-center gap-2.5 p-3 bg-white/60 dark:bg-slate-800/40 glass-card border border-white/60 dark:border-white/5 rounded-[20px] hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-300 active:scale-95 group">
+              <div class="w-11 h-11 rounded-full bg-blue-100/80 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover:scale-110 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300 shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-colors text-center leading-tight">Log<br>Package</span>
+            </button>
+            <button (click)="openAddLog('visitor')" class="flex flex-col items-center justify-center gap-2.5 p-3 bg-white/60 dark:bg-slate-800/40 glass-card border border-white/60 dark:border-white/5 rounded-[20px] hover:-translate-y-1 hover:shadow-lg hover:shadow-amber-500/10 transition-all duration-300 active:scale-95 group">
+              <div class="w-11 h-11 rounded-full bg-amber-100/80 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-110 group-hover:bg-amber-500 group-hover:text-white transition-all duration-300 shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-colors text-center leading-tight">New<br>Visitor</span>
+            </button>
+            <button (click)="openAddLog('maintenance')" class="flex flex-col items-center justify-center gap-2.5 p-3 bg-white/60 dark:bg-slate-800/40 glass-card border border-white/60 dark:border-white/5 rounded-[20px] hover:-translate-y-1 hover:shadow-lg hover:shadow-teal-500/10 transition-all duration-300 active:scale-95 group">
+              <div class="w-11 h-11 rounded-full bg-teal-100/80 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 flex items-center justify-center group-hover:scale-110 group-hover:bg-teal-500 group-hover:text-white transition-all duration-300 shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-colors text-center leading-tight">Report<br>Issue</span>
+            </button>
+            <button (click)="openAddLog('incident')" class="flex flex-col items-center justify-center gap-2.5 p-3 bg-white/60 dark:bg-slate-800/40 glass-card border border-white/60 dark:border-white/5 rounded-[20px] hover:-translate-y-1 hover:shadow-lg hover:shadow-rose-500/10 transition-all duration-300 active:scale-95 group">
+              <div class="w-11 h-11 rounded-full bg-rose-100/80 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center group-hover:scale-110 group-hover:bg-rose-500 group-hover:text-white transition-all duration-300 shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-colors text-center leading-tight">Log<br>Incident</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Building Status -->
+        <div class="mt-4 animate-slide-up" style="animation-duration: 0.6s;">
+          <h3 class="text-[13px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3 transition-colors px-1">Building Systems</h3>
+          <div class="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            @for (sys of buildingSystems(); track sys.id) {
+               <div (click)="resolveSystemIssue(sys.id)" class="bg-white/60 dark:bg-slate-800/40 glass-card border border-white/60 dark:border-white/5 shadow-sm rounded-[20px] p-4 min-w-[140px] shrink-0 transition-all duration-300"
+                    [class.cursor-pointer]="sys.status !== 'operational'" [class.active:scale-95]="sys.status !== 'operational'" [class.hover:-translate-y-1]="sys.status !== 'operational'" [class.hover:shadow-md]="sys.status !== 'operational'">
+                  <div class="flex items-center justify-between mb-4">
+                     <div class="text-slate-500 dark:text-slate-400 bg-slate-100/50 dark:bg-slate-700/50 p-2 rounded-full">
+                        @if (sys.iconType === 'elevator') {
+                           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 11V3"/><path d="M8 15h8"/><path d="M12 15v6"/></svg>
+                        } @else if (sys.iconType === 'garage') {
+                           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v4h16v-4"/><path d="M4 10h16"/><path d="M4 6h16"/></svg>
+                        } @else if (sys.iconType === 'hvac') {
+                           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        } @else {
+                           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                        }
+                     </div>
+                     <span class="w-3 h-3 rounded-full shadow-inner" [class.bg-emerald-500]="sys.status === 'operational'" [class.shadow-emerald-500/50]="sys.status === 'operational'" [class.bg-amber-500]="sys.status === 'warning'" [class.shadow-amber-500/50]="sys.status === 'warning'" [class.bg-red-500]="sys.status === 'error'" [class.shadow-red-500/50]="sys.status === 'error'" [class.animate-pulse]="sys.status !== 'operational'"></span>
+                  </div>
+                  <h4 class="text-[14px] font-bold text-slate-900 dark:text-slate-100 leading-tight transition-colors">{{sys.name}}</h4>
+                  @if (sys.status === 'operational') {
+                    <p class="text-[12px] font-semibold mt-1 transition-colors text-emerald-600 dark:text-emerald-400">Operational</p>
+                  } @else {
+                    <p class="text-[12px] font-bold mt-1 uppercase transition-colors" [class.text-amber-600]="sys.status === 'warning'" [class.dark:text-amber-400]="sys.status === 'warning'" [class.text-red-600]="sys.status === 'error'" [class.dark:text-red-400]="sys.status === 'error'">Tap to Fix</p>
+                  }
+               </div>
+            }
+          </div>
+        </div>
+
+        <!-- Stats Grid (Glass) -->
+        <div class="grid grid-cols-2 gap-4 mt-2 animate-slide-up" style="animation-duration: 0.7s;">
+          <div class="bg-white/60 dark:bg-slate-800/40 glass-card border border-white/60 dark:border-white/5 rounded-[20px] p-5 flex flex-col gap-4 shadow-sm hover:shadow-md transition-all duration-300 group">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-200 to-indigo-100 dark:from-indigo-600/40 dark:to-indigo-500/20 flex items-center justify-center text-indigo-700 dark:text-indigo-300 transition-transform group-hover:scale-110 duration-300 shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
+            </div>
+            <div>
+              <span class="text-[32px] font-bold text-slate-900 dark:text-slate-100 block leading-none transition-colors">{{ pendingTasksCount() }}</span>
+              <span class="text-[13px] font-semibold text-slate-500 dark:text-slate-400 mt-1 block transition-colors tracking-wide">Pending Packages</span>
+            </div>
+          </div>
+          <div class="bg-white/60 dark:bg-slate-800/40 glass-card border border-white/60 dark:border-white/5 rounded-[20px] p-5 flex flex-col gap-4 shadow-sm hover:shadow-md transition-all duration-300 group">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-200 to-emerald-100 dark:from-emerald-600/40 dark:to-emerald-500/20 flex items-center justify-center text-emerald-700 dark:text-emerald-300 transition-transform group-hover:scale-110 duration-300 shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
+            <div>
+              <span class="text-[32px] font-bold text-slate-900 dark:text-slate-100 block leading-none transition-colors">{{ activeVisitorsCount() }}</span>
+              <span class="text-[13px] font-semibold text-slate-500 dark:text-slate-400 mt-1 block transition-colors tracking-wide">Active Visitors</span>
+            </div>
+          </div>
+        </div>
+
+        @if (nextShift()) {
+          <div class="bg-gradient-to-br from-white/80 to-white/40 dark:from-slate-800/60 dark:to-slate-800/30 glass-card border border-white/60 dark:border-white/5 rounded-[20px] p-5 mt-4 transition-colors shadow-sm hover:shadow-md animate-slide-up" style="animation-duration: 0.8s;">
+            <h3 class="text-[12px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-widest mb-3">Current Shift</h3>
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="font-bold text-slate-900 dark:text-slate-100 text-[19px] leading-tight transition-colors">{{ nextShift().role }}</p>
+                <p class="text-[14px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 transition-colors flex items-center gap-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                  {{ nextShift().location }}
+                </p>
+              </div>
+              <p class="font-bold text-indigo-800 dark:text-indigo-200 bg-indigo-100/80 dark:bg-indigo-900/50 shadow-inner px-3 py-1.5 rounded-lg text-sm transition-colors">{{ nextShift().time }}</p>
+            </div>
+          </div>
+        }
+      }
+
+      @if (currentView() === 'shifts') {
+        <div class="pt-2 animate-slide-up" style="animation-duration: 0.3s;">
+          <h2 class="text-[28px] font-bold text-slate-900 dark:text-slate-100 mb-1 transition-colors drop-shadow-sm">Schedule</h2>
+          <p class="text-[14px] font-medium text-slate-600 dark:text-slate-400 mb-4 transition-colors">Manage your upcoming shifts and swaps.</p>
+        </div>
+
+        <!-- Segmented Control (Glass) -->
+        <div class="bg-white/40 dark:bg-slate-800/40 glass-card p-1.5 rounded-full flex items-center mb-6 transition-colors shadow-inner border border-white/50 dark:border-white/5 animate-slide-up" style="animation-duration: 0.4s;">
+          <button (click)="shiftsTab.set('schedule')" class="flex-1 py-2 text-sm font-bold rounded-full transition-all duration-300" [class.bg-white]="shiftsTab() === 'schedule' && !isDarkMode()" [class.bg-slate-700]="shiftsTab() === 'schedule' && isDarkMode()" [class.shadow-md]="shiftsTab() === 'schedule'" [class.text-slate-900]="shiftsTab() === 'schedule' && !isDarkMode()" [class.text-white]="shiftsTab() === 'schedule' && isDarkMode()" [class.text-slate-500]="shiftsTab() !== 'schedule' && !isDarkMode()" [class.text-slate-400]="shiftsTab() !== 'schedule' && isDarkMode()">My Schedule</button>
+          <button (click)="shiftsTab.set('board')" class="flex-1 py-2 text-sm font-bold rounded-full transition-all duration-300 relative" [class.bg-white]="shiftsTab() === 'board' && !isDarkMode()" [class.bg-slate-700]="shiftsTab() === 'board' && isDarkMode()" [class.shadow-md]="shiftsTab() === 'board'" [class.text-slate-900]="shiftsTab() === 'board' && !isDarkMode()" [class.text-white]="shiftsTab() === 'board' && isDarkMode()" [class.text-slate-500]="shiftsTab() !== 'board' && !isDarkMode()" [class.text-slate-400]="shiftsTab() !== 'board' && isDarkMode()">
+            Swap Board
+            @if (pendingIncomingSwapsCount() > 0) {
+              <span class="absolute top-2.5 right-4 w-2.5 h-2.5 bg-red-500 rounded-full border border-white dark:border-slate-700 shadow-sm shadow-red-500/50"></span>
+            }
+          </button>
+        </div>
+
+        @if (shiftsTab() === 'schedule') {
+          <!-- Modern 2026 Interactive Date Ribbon -->
+          <div class="flex gap-2 overflow-x-auto pb-4 -mx-4 px-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] animate-slide-up" style="animation-duration: 0.45s;">
+             @for (day of weekCalendar(); track day.fullDate) {
+                <button (click)="selectScheduleDate(day.fullDate)"
+                        class="flex flex-col items-center justify-center min-w-[64px] h-[80px] rounded-[24px] transition-all duration-300 relative active:scale-90"
+                        [class.bg-gradient-to-b]="day.fullDate === selectedScheduleDate()"
+                        [class.from-indigo-500]="day.fullDate === selectedScheduleDate()"
+                        [class.to-indigo-600]="day.fullDate === selectedScheduleDate()"
+                        [class.text-white]="day.fullDate === selectedScheduleDate()"
+                        [class.shadow-lg]="day.fullDate === selectedScheduleDate()"
+                        [class.shadow-indigo-500/40]="day.fullDate === selectedScheduleDate()"
+                        [class.-translate-y-1]="day.fullDate === selectedScheduleDate()"
+                        [class.bg-white/50]="day.fullDate !== selectedScheduleDate() && !isDarkMode()"
+                        [class.dark:bg-slate-800/40]="day.fullDate !== selectedScheduleDate() && isDarkMode()"
+                        [class.text-slate-600]="day.fullDate !== selectedScheduleDate() && !isDarkMode()"
+                        [class.dark:text-slate-400]="day.fullDate !== selectedScheduleDate() && isDarkMode()"
+                        [class.glass-card]="day.fullDate !== selectedScheduleDate()"
+                        [class.border]="true"
+                        [class.border-white/50]="day.fullDate !== selectedScheduleDate() && !isDarkMode()"
+                        [class.border-white/5]="day.fullDate !== selectedScheduleDate() && isDarkMode()"
+                        [class.border-transparent]="day.fullDate === selectedScheduleDate()">
+                    <span class="text-[11px] font-bold uppercase tracking-widest opacity-80">{{day.dayName}}</span>
+                    <span class="text-[22px] font-black mt-1 leading-none drop-shadow-sm">{{day.dayNum}}</span>
+                    @if (day.hasShift) {
+                       <span class="absolute bottom-2.5 w-1.5 h-1.5 rounded-full shadow-[0_0_5px_currentColor]" [class.bg-white]="day.fullDate === selectedScheduleDate()" [class.bg-indigo-500]="day.fullDate !== selectedScheduleDate()"></span>
+                    }
+                </button>
+             }
+          </div>
+
+          <!-- Filtered Shift List -->
+          <div class="space-y-4 pt-2">
+            @for (shift of filteredUpcomingShifts(); track shift.id) {
+              <div (click)="openShiftDetails(shift)" [class]="getShiftCardClass(shift) + ' shadow-sm hover:shadow-md hover:-translate-y-0.5 animate-slide-up bg-white/70 dark:bg-slate-800/60 glass-card border-r border-t border-b border-white/50 dark:border-white/5'" style="animation-duration: 0.5s;">
+                <div class="flex-1 pl-2">
+                  <h4 [class]="getRoleTextClass(shift) + ' text-[18px] drop-shadow-sm'">{{ shift.role }}</h4>
+                  <p class="text-[14px] font-semibold text-slate-500 dark:text-slate-400 transition-colors mt-0.5 flex items-center gap-1.5">
+                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                     {{ shift.location }}
+                  </p>
+                </div>
+                <div class="flex flex-col items-end gap-2 border-l border-slate-200 dark:border-slate-700 pl-4 py-1">
+                  <div class="text-[14px] font-black text-slate-800 dark:text-slate-200 transition-colors">{{ shift.time }}</div>
+                  @if (shift.tasks || shift.notes) {
+                    <span class="bg-indigo-50/80 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-inner text-[10px] px-3 py-1.5 rounded-[8px] font-black uppercase tracking-widest transition-colors">Details</span>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (filteredUpcomingShifts().length === 0) {
+               <div class="text-center py-16 bg-white/40 dark:bg-slate-800/40 glass-card rounded-[32px] border border-white/50 dark:border-white/5 shadow-inner mt-4 animate-slide-up">
+                  <div class="w-16 h-16 bg-white/80 dark:bg-slate-700/80 shadow-sm rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300 dark:text-slate-500 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+                  </div>
+                  <p class="text-[18px] text-slate-700 dark:text-slate-200 font-black transition-colors drop-shadow-sm">Off Duty</p>
+                  <p class="text-slate-500 dark:text-slate-400 text-[14px] font-medium mt-1 transition-colors">No shifts scheduled for this day.</p>
+               </div>
+            }
+          </div>
+        } @else {
+          <!-- Swap Board -->
+          <div class="space-y-6 animate-slide-up" style="animation-duration: 0.5s;">
+            <!-- Incoming Requests -->
+            <div>
+              <h3 class="text-[13px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3 px-1">Action Needed</h3>
+              <div class="space-y-4">
+                @for (req of swapRequests(); track req.id) {
+                  @if (req.type === 'incoming') {
+                    <div class="bg-white/70 dark:bg-slate-800/60 glass-card border border-white/50 dark:border-white/5 shadow-sm rounded-[20px] p-5 relative overflow-hidden transition-colors">
+                       <div class="absolute top-0 left-0 w-1.5 h-full" [class.bg-indigo-500]="req.status === 'pending'" [class.bg-emerald-500]="req.status === 'approved'" [class.bg-red-400]="req.status === 'declined'"></div>
+                       <div class="flex gap-4 mb-4 pl-1">
+                         <div class="w-11 h-11 rounded-full flex items-center justify-center text-[14px] font-bold shrink-0 shadow-inner {{req.colleague.color}}">
+                           {{req.colleague.initials}}
+                         </div>
+                         <div>
+                            <p class="text-[13px] text-slate-600 dark:text-slate-400 font-medium transition-colors"><span class="font-bold text-slate-900 dark:text-slate-100">{{req.colleague.name}}</span> asked you to cover:</p>
+                            <p class="mt-1 text-[16px] font-black" [class]="getRoleTextClass(req.shift)">{{req.shift.role}}</p>
+                            <p class="text-[12px] font-semibold text-slate-500 dark:text-slate-400 transition-colors mt-0.5">{{req.shift.date}} • {{req.shift.time}}</p>
+                         </div>
+                       </div>
+                       @if (req.shift.notes && req.status === 'pending') {
+                         <div class="bg-white/50 dark:bg-slate-900/40 shadow-inner p-3 rounded-[14px] text-[13px] font-medium text-slate-700 dark:text-slate-300 mb-5 transition-colors border border-white/40 dark:border-white/5">
+                           <span class="italic opacity-80">"{{req.shift.notes}}"</span>
+                         </div>
+                       }
+                       
+                       @if (req.status === 'pending') {
+                         <div class="flex gap-3 pl-1">
+                           <button (click)="respondToSwap(req.id, 'declined')" class="flex-1 py-2.5 text-[14px] font-bold text-slate-700 dark:text-slate-300 bg-slate-200/50 dark:bg-slate-700/50 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-all active:scale-95">Decline</button>
+                           <button (click)="respondToSwap(req.id, 'approved')" class="flex-1 py-2.5 text-[14px] font-bold text-white bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 shadow-lg shadow-indigo-500/30 rounded-full transition-all active:scale-95">Approve</button>
+                         </div>
+                       } @else {
+                         <div class="ml-1 px-4 py-2.5 rounded-full text-center text-[12px] font-bold uppercase tracking-widest transition-colors shadow-inner"
+                              [class.bg-emerald-100]="req.status === 'approved'" [class.dark:bg-emerald-500/20]="req.status === 'approved'" [class.text-emerald-800]="req.status === 'approved'" [class.dark:text-emerald-300]="req.status === 'approved'"
+                              [class.bg-red-100]="req.status === 'declined'" [class.dark:bg-red-500/20]="req.status === 'declined'" [class.text-red-800]="req.status === 'declined'" [class.dark:text-red-300]="req.status === 'declined'">
+                            {{req.status}}
+                         </div>
+                       }
+                    </div>
+                  }
+                }
+                @if (swapRequests().length === 0 || pendingIncomingSwapsCount() === 0 && outgoingSwapsCount() === 0) {
+                   <div class="border-2 border-dashed border-slate-300/50 dark:border-slate-700/50 rounded-[20px] p-8 text-center transition-colors bg-white/20 dark:bg-slate-800/20 glass-card">
+                      <p class="text-[14px] text-slate-500 dark:text-slate-400 font-bold">No incoming requests.</p>
+                   </div>
+                }
+              </div>
+            </div>
+
+            <!-- My Requests -->
+            <div>
+              <h3 class="text-[13px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3 px-1">My Requests</h3>
+              <div class="space-y-4">
+                @for (req of swapRequests(); track req.id) {
+                  @if (req.type === 'outgoing') {
+                    <div class="bg-white/70 dark:bg-slate-800/60 glass-card border border-white/50 dark:border-white/5 shadow-sm rounded-[20px] p-5 transition-colors">
+                      <div class="flex justify-between items-center mb-3">
+                        <span class="text-[10px] font-black px-3 py-1.5 rounded-full uppercase tracking-widest transition-colors shadow-inner"
+                              [class.bg-amber-100]="req.status === 'pending'" [class.dark:bg-amber-500/20]="req.status === 'pending'" [class.text-amber-800]="req.status === 'pending'" [class.dark:text-amber-300]="req.status === 'pending'"
+                              [class.bg-emerald-100]="req.status === 'approved'" [class.dark:bg-emerald-500/20]="req.status === 'approved'" [class.text-emerald-800]="req.status === 'approved'" [class.dark:text-emerald-300]="req.status === 'approved'"
+                              [class.bg-red-100]="req.status === 'declined'" [class.dark:bg-red-500/20]="req.status === 'declined'" [class.text-red-800]="req.status === 'declined'" [class.dark:text-red-300]="req.status === 'declined'">
+                          {{req.status}}
+                        </span>
+                        @if (req.status === 'pending') {
+                          <button (click)="cancelSwapRequest(req.id)" class="text-[11px] font-bold text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 uppercase tracking-widest transition-colors active:scale-90">Cancel</button>
+                        }
+                      </div>
+                      <p class="text-[13px] text-slate-600 dark:text-slate-400 font-medium transition-colors">You asked <span class="font-bold text-slate-900 dark:text-slate-100">{{req.colleague.name}}</span> to cover:</p>
+                      <p class="mt-1 text-[16px] font-black drop-shadow-sm" [class]="getRoleTextClass(req.shift)">{{req.shift.role}}</p>
+                      <p class="text-[12px] font-semibold text-slate-500 dark:text-slate-400 transition-colors mt-0.5">{{req.shift.date}} • {{req.shift.time}}</p>
+                    </div>
+                  }
+                }
+                @if (outgoingSwapsCount() === 0) {
+                   <p class="text-[14px] text-slate-500 dark:text-slate-400 font-semibold px-2">You haven't requested any coverage.</p>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      }
+
+      @if (currentView() === 'concierge') {
+        <div class="pt-2 flex justify-between items-center mb-5 animate-slide-up" style="animation-duration: 0.3s;">
+          <h2 class="text-[28px] font-bold text-slate-900 dark:text-slate-100 transition-colors drop-shadow-sm">Desk Log</h2>
+          <button (click)="openAddLog()" class="text-white font-bold text-sm transition-all duration-300 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full hover:scale-105 active:scale-95 shadow-lg shadow-indigo-500/30">Add New</button>
+        </div>
+
+        <!-- M3 Tonal Search Bar (Glass) -->
+        <div class="relative mb-5 animate-slide-up" style="animation-duration: 0.4s;">
+          <svg class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+          <input type="text" [value]="logSearchQuery()" (input)="updateLogSearchQuery($event)" placeholder="Search logs..." class="w-full h-[56px] bg-white/60 dark:bg-slate-800/50 glass-card border border-white/50 dark:border-white/5 rounded-full py-2 pl-12 pr-4 text-[15px] font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:bg-white dark:focus:bg-slate-800 transition-all duration-300 shadow-sm placeholder:text-slate-400 dark:placeholder:text-slate-500">
+        </div>
+
+        <!-- M3 Filter Chips -->
+        <div class="flex gap-2 overflow-x-auto pb-3 -mx-4 px-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] mb-2 animate-slide-up" style="animation-duration: 0.5s;">
+          <select (change)="updateLogDateFilter($event)" class="h-9 bg-white/70 dark:bg-slate-800/60 glass-card border border-white/50 dark:border-white/5 shadow-sm text-slate-700 dark:text-slate-300 text-[13px] font-bold rounded-[10px] px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all duration-300 shrink-0">
+            <option value="All">All Time</option>
+            <option value="Today" selected>Today</option>
+            <option value="Last 24 Hours">Last 24 Hours</option>
+            <option value="Past 7 Days">Past 7 Days</option>
+            <option value="Custom Range">Custom</option>
+          </select>
+
+          <select (change)="updateLogStatusFilter($event)" class="h-9 bg-white/70 dark:bg-slate-800/60 glass-card border border-white/50 dark:border-white/5 shadow-sm text-slate-700 dark:text-slate-300 text-[13px] font-bold rounded-[10px] px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all duration-300 shrink-0">
+            <option value="All">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="active">Active</option>
+            <option value="completed">Completed</option>
+          </select>
+
+          @for (type of logTypes; track type) {
+            <button (click)="logTypeFilter.set(type)"
+                    class="h-9 whitespace-nowrap px-4 rounded-[10px] text-[13px] font-bold transition-all duration-300 capitalize shrink-0 shadow-sm border border-transparent"
+                    [class.bg-indigo-500]="logTypeFilter() === type && !isDarkMode()"
+                    [class.text-white]="logTypeFilter() === type && !isDarkMode()"
+                    [class.shadow-indigo-500/30]="logTypeFilter() === type && !isDarkMode()"
+                    [class.bg-indigo-500]="logTypeFilter() === type && isDarkMode()"
+                    [class.text-white]="logTypeFilter() === type && isDarkMode()"
+                    [class.shadow-indigo-500/30]="logTypeFilter() === type && isDarkMode()"
+                    [class.bg-white/70]="logTypeFilter() !== type && !isDarkMode()"
+                    [class.glass-card]="logTypeFilter() !== type"
+                    [class.border-white/50]="logTypeFilter() !== type && !isDarkMode()"
+                    [class.text-slate-600]="logTypeFilter() !== type && !isDarkMode()"
+                    [class.bg-slate-800/60]="logTypeFilter() !== type && isDarkMode()"
+                    [class.border-white/5]="logTypeFilter() !== type && isDarkMode()"
+                    [class.text-slate-400]="logTypeFilter() !== type && isDarkMode()">
+              {{ type }}
+            </button>
+          }
+        </div>
+
+        <!-- Custom Date Range Faux Inputs (2026 Style) -->
+        @if (logDateFilter() === 'Custom Range') {
+          <div class="flex gap-3 mb-5 px-1 animate-slide-up">
+            <!-- Hidden Native + Styled Label -->
+            <div class="relative flex-1 group">
+               <input type="date" [value]="customDateStart()" (change)="updateCustomDate('start', $event)" (click)="openNativePicker($event)" class="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer">
+               <div class="bg-white/70 dark:bg-slate-800/60 glass-card rounded-[16px] border border-white/50 dark:border-white/5 shadow-sm px-4 py-3 transition-all duration-300 group-hover:shadow-md group-hover:-translate-y-0.5 group-focus-within:ring-2 group-focus-within:ring-indigo-500/50 flex items-center justify-between pointer-events-none">
+                 <div>
+                   <label class="block text-[10px] font-black text-indigo-500 dark:text-indigo-400 uppercase tracking-widest mb-0.5">Start Date</label>
+                   <span class="text-[14px] font-black text-slate-900 dark:text-slate-100 drop-shadow-sm">{{ customDateStart() ? formatDisplayDate(customDateStart()) : 'Select...' }}</span>
+                 </div>
+                 <div class="text-slate-400 dark:text-slate-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+                 </div>
+               </div>
+            </div>
+            
+            <div class="relative flex-1 group">
+               <input type="date" [value]="customDateEnd()" (change)="updateCustomDate('end', $event)" (click)="openNativePicker($event)" class="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer">
+               <div class="bg-white/70 dark:bg-slate-800/60 glass-card rounded-[16px] border border-white/50 dark:border-white/5 shadow-sm px-4 py-3 transition-all duration-300 group-hover:shadow-md group-hover:-translate-y-0.5 group-focus-within:ring-2 group-focus-within:ring-indigo-500/50 flex items-center justify-between pointer-events-none">
+                 <div>
+                   <label class="block text-[10px] font-black text-indigo-500 dark:text-indigo-400 uppercase tracking-widest mb-0.5">End Date</label>
+                   <span class="text-[14px] font-black text-slate-900 dark:text-slate-100 drop-shadow-sm">{{ customDateEnd() ? formatDisplayDate(customDateEnd()) : 'Select...' }}</span>
+                 </div>
+                 <div class="text-slate-400 dark:text-slate-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+                 </div>
+               </div>
+            </div>
+          </div>
+        }
+
+        <!-- Logs List (Glass Cards) -->
+        <div class="space-y-3 animate-slide-up" style="animation-duration: 0.6s;">
+          @for (log of filteredConciergeLogs(); track log.id) {
+            <div class="bg-white/70 dark:bg-slate-800/60 glass-card rounded-[20px] border border-white/50 dark:border-white/5 shadow-sm hover:shadow-md hover:-translate-y-0.5 p-4 flex items-start gap-4 transition-all duration-300 relative overflow-hidden group">
+              @if (log.title === 'EMERGENCY SOS TRIGGERED') {
+                 <div class="absolute top-0 left-0 w-1.5 h-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]"></div>
+              }
+              <div class="p-2.5 rounded-full mt-0.5 transition-colors shrink-0 shadow-inner" 
+                   [class.bg-blue-100/80]="log.type === 'package' && !isDarkMode()" [class.text-blue-600]="log.type === 'package' && !isDarkMode()" [class.dark:bg-blue-500/20]="log.type === 'package'" [class.dark:text-blue-400]="log.type === 'package'"
+                   [class.bg-amber-100/80]="log.type === 'visitor' && !isDarkMode()" [class.text-amber-600]="log.type === 'visitor' && !isDarkMode()" [class.dark:bg-amber-500/20]="log.type === 'visitor'" [class.dark:text-amber-400]="log.type === 'visitor'"
+                   [class.bg-teal-100/80]="log.type === 'maintenance' && !isDarkMode()" [class.text-teal-600]="log.type === 'maintenance' && !isDarkMode()" [class.dark:bg-teal-500/20]="log.type === 'maintenance'" [class.dark:text-teal-400]="log.type === 'maintenance'"
+                   [class.bg-rose-100/80]="log.type === 'incident' && !isDarkMode()" [class.text-rose-600]="log.type === 'incident' && !isDarkMode()" [class.dark:bg-rose-500/20]="log.type === 'incident'" [class.dark:text-rose-400]="log.type === 'incident'"
+                   [class.bg-purple-100/80]="log.type === 'request' && !isDarkMode()" [class.text-purple-600]="log.type === 'request' && !isDarkMode()" [class.dark:bg-purple-500/20]="log.type === 'request'" [class.dark:text-purple-400]="log.type === 'request'">
+                @if (log.type === 'package') {
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
+                } @else if (log.type === 'visitor') {
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                } @else if (log.type === 'maintenance') {
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                } @else if (log.type === 'incident') {
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+                } @else {
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>
+                }
+              </div>
+              <div class="flex-1">
+                <h4 class="font-bold text-[16px] leading-tight transition-colors drop-shadow-sm" [class.text-red-600]="log.title === 'EMERGENCY SOS TRIGGERED'" [class.dark:text-red-400]="log.title === 'EMERGENCY SOS TRIGGERED'" [class.text-slate-900]="log.title !== 'EMERGENCY SOS TRIGGERED'" [class.dark:text-slate-100]="log.title !== 'EMERGENCY SOS TRIGGERED'">{{ log.title }}</h4>
+                <p class="text-[13px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 mb-2.5 transition-colors">{{ log.subtitle }}</p>
+                @if (log.status !== 'completed') {
+                  <button (click)="markLogCompleted(log.id)" class="text-[12px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-100/80 dark:bg-indigo-900/50 shadow-inner px-4 py-1.5 rounded-full transition-all duration-300 hover:bg-indigo-200 dark:hover:bg-indigo-800 hover:scale-105 active:scale-95">Mark Done</button>
+                } @else {
+                  <span class="text-[12px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-900/50 shadow-inner px-4 py-1.5 rounded-full transition-colors inline-flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    Completed
+                  </span>
+                }
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block leading-tight transition-colors mb-0.5">{{ formatLogDate(log.date) }}</span>
+                <span class="text-[13px] text-slate-700 dark:text-slate-300 font-bold transition-colors">{{ log.time }}</span>
+              </div>
+            </div>
+          }
+
+          @if (filteredConciergeLogs().length === 0) {
+            <div class="text-center py-12 bg-white/40 dark:bg-slate-800/40 glass-card rounded-[24px] border border-white/50 dark:border-white/5 shadow-inner">
+              <div class="w-14 h-14 bg-white dark:bg-slate-700 shadow-sm rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400 dark:text-slate-500 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+              </div>
+              <p class="text-[16px] text-slate-700 dark:text-slate-200 font-bold transition-colors">No logs found</p>
+              <p class="text-slate-500 dark:text-slate-400 text-[13px] font-medium mt-1 transition-colors">Try adjusting your filters.</p>
+            </div>
+          }
+        </div>
+      }
+
+      @if (currentView() === 'safety') {
+        <div class="pt-2 pb-1 animate-slide-up" style="animation-duration: 0.3s;">
+          <h2 class="text-[28px] font-bold text-slate-900 dark:text-slate-100 mb-4 transition-colors drop-shadow-sm">Safety Center</h2>
+
+          <!-- M3 Segmented Tabs for Safety (Glass) -->
+          <div class="bg-white/40 dark:bg-slate-800/40 glass-card p-1.5 rounded-full flex items-center mb-6 transition-colors shadow-inner border border-white/50 dark:border-white/5">
+            <button (click)="safetyTab.set('protocols')" class="flex-1 py-2 text-sm font-bold rounded-full transition-all duration-300" [class.bg-white]="safetyTab() === 'protocols' && !isDarkMode()" [class.bg-slate-700]="safetyTab() === 'protocols' && isDarkMode()" [class.shadow-md]="safetyTab() === 'protocols'" [class.text-slate-900]="safetyTab() === 'protocols' && !isDarkMode()" [class.text-white]="safetyTab() === 'protocols' && isDarkMode()" [class.text-slate-500]="safetyTab() !== 'protocols' && !isDarkMode()" [class.text-slate-400]="safetyTab() !== 'protocols' && isDarkMode()">Protocols</button>
+            <button (click)="safetyTab.set('cameras')" class="flex-1 py-2 text-sm font-bold rounded-full transition-all duration-300" [class.bg-white]="safetyTab() === 'cameras' && !isDarkMode()" [class.bg-slate-700]="safetyTab() === 'cameras' && isDarkMode()" [class.shadow-md]="safetyTab() === 'cameras'" [class.text-slate-900]="safetyTab() === 'cameras' && !isDarkMode()" [class.text-white]="safetyTab() === 'cameras' && isDarkMode()" [class.text-slate-500]="safetyTab() !== 'cameras' && !isDarkMode()" [class.text-slate-400]="safetyTab() !== 'cameras' && isDarkMode()">Camera Feeds</button>
+          </div>
+
+          @if (safetyTab() === 'protocols') {
+            <!-- M3 Tonal Search Bar -->
+            <div class="relative mb-5 animate-slide-up" style="animation-duration: 0.4s;">
+              <svg class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+              <input type="text" [value]="searchQuery()" (input)="updateSearchQuery($event)" placeholder="Search procedures..." class="w-full h-[56px] bg-white/60 dark:bg-slate-800/50 glass-card border border-white/50 dark:border-white/5 rounded-full py-2 pl-12 pr-4 text-[15px] font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:bg-white dark:focus:bg-slate-800 transition-all duration-300 shadow-sm placeholder:text-slate-400 dark:placeholder:text-slate-500">
+            </div>
+
+            <!-- Filter Chips -->
+            <div class="flex gap-2 overflow-x-auto pb-3 -mx-4 px-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] animate-slide-up" style="animation-duration: 0.5s;">
+              @for (category of protocolCategories(); track category) {
+                <button (click)="selectCategory(category)"
+                        class="h-9 whitespace-nowrap px-4 rounded-[10px] text-[13px] font-bold transition-all duration-300 shrink-0 flex items-center shadow-sm border border-transparent"
+                        [class.bg-indigo-500]="selectedCategory() === category && !isDarkMode()"
+                        [class.text-white]="selectedCategory() === category && !isDarkMode()"
+                        [class.shadow-indigo-500/30]="selectedCategory() === category && !isDarkMode()"
+                        [class.bg-indigo-500]="selectedCategory() === category && isDarkMode()"
+                        [class.text-white]="selectedCategory() === category && isDarkMode()"
+                        [class.shadow-indigo-500/30]="selectedCategory() === category && isDarkMode()"
+                        [class.bg-white/70]="selectedCategory() !== category && !isDarkMode()"
+                        [class.glass-card]="selectedCategory() !== category"
+                        [class.border-white/50]="selectedCategory() !== category && !isDarkMode()"
+                        [class.text-slate-600]="selectedCategory() !== category && !isDarkMode()"
+                        [class.bg-slate-800/60]="selectedCategory() !== category && isDarkMode()"
+                        [class.border-white/5]="selectedCategory() !== category && isDarkMode()"
+                        [class.text-slate-400]="selectedCategory() !== category && isDarkMode()">
+                  @if (category === 'Favorites') {
+                    <svg class="w-4 h-4 mr-1.5 text-amber-400" [class.text-white]="selectedCategory() === 'Favorites'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  }
+                  {{ category }}
+                </button>
+              }
+            </div>
+            
+            <!-- Protocols List -->
+            <div class="space-y-4 mt-2 animate-slide-up" style="animation-duration: 0.6s;">
+              @for (protocol of filteredProtocols(); track protocol.id) {
+                <div class="bg-white/50 dark:bg-slate-800/30 glass-card rounded-[20px] p-5 border border-white/60 dark:border-slate-700/50 relative transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 group">
+                  <button (click)="toggleProtocolFavorite(protocol.id)" class="absolute top-4 right-4 p-2 text-slate-400 dark:text-slate-500 hover:text-amber-500 dark:hover:text-amber-400 active:scale-90 transition-all duration-300 rounded-full hover:bg-amber-100/50 dark:hover:bg-amber-900/30" [class.text-amber-500]="protocol.isFavorite" [class.dark:text-amber-400]="protocol.isFavorite">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" [attr.fill]="protocol.isFavorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  </button>
+                  <span class="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest transition-colors bg-indigo-100/50 dark:bg-indigo-900/30 px-2 py-1 rounded-md shadow-inner">{{ protocol.category }}</span>
+                  <h4 class="font-bold text-[17px] text-slate-900 dark:text-slate-100 mt-3 mb-2 pr-10 transition-colors drop-shadow-sm">{{ protocol.title }}</h4>
+                  <p class="text-[14px] font-medium text-slate-600 dark:text-slate-400 leading-relaxed transition-colors">{{ protocol.description }}</p>
+                </div>
+              }
+
+              @if (filteredProtocols().length === 0) {
+                <div class="text-center py-12 bg-white/40 dark:bg-slate-800/40 glass-card rounded-[24px] border border-white/50 dark:border-white/5 shadow-inner">
+                  <div class="w-14 h-14 bg-white dark:bg-slate-700 shadow-sm rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400 dark:text-slate-500 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+                  </div>
+                  <p class="text-[16px] text-slate-700 dark:text-slate-200 font-bold transition-colors">No protocols found</p>
+                  <p class="text-slate-500 dark:text-slate-400 text-[13px] font-medium mt-1 transition-colors">Try a different search or category.</p>
+                </div>
+              }
+            </div>
+          }
+
+          @if (safetyTab() === 'cameras') {
+            <!-- Camera Grid -->
+            <div class="grid grid-cols-2 gap-4 mt-5 animate-slide-up" style="animation-duration: 0.4s;">
+              @for (cam of cameraFeeds(); track cam.id) {
+                 <div class="bg-black/10 dark:bg-black/40 rounded-[20px] h-[120px] overflow-hidden relative border border-white/20 dark:border-white/5 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 group">
+                    @if (cam.status === 'live' || cam.status === 'recording') {
+                       <img [src]="cam.imgUrl" class="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500" alt="camera feed">
+                    } @else {
+                       <div class="w-full h-full flex items-center justify-center bg-slate-300 dark:bg-slate-800 glass-card">
+                         <span class="text-[10px] font-black text-slate-500 dark:text-slate-600 tracking-widest">NO SIGNAL</span>
+                       </div>
+                    }
+                    <div class="absolute top-2 left-2 px-2 py-1 rounded-[8px] bg-black/60 backdrop-blur-md flex items-center gap-1.5 border border-white/10 shadow-lg">
+                       <span class="w-2 h-2 rounded-full" [class.bg-red-500]="cam.status === 'live'" [class.shadow-[0_0_8px_rgba(239,68,68,0.8)]]="cam.status === 'live'" [class.bg-amber-500]="cam.status === 'recording'" [class.bg-slate-500]="cam.status === 'offline'"></span>
+                       <span class="text-[9px] font-black text-white uppercase tracking-widest">{{cam.name}}</span>
+                    </div>
+                 </div>
+              }
+            </div>
+            <div class="mt-5 p-4 bg-white/60 dark:bg-slate-800/40 glass-card rounded-[20px] flex items-center gap-4 transition-all shadow-sm border border-white/60 dark:border-white/5 animate-slide-up" style="animation-duration: 0.5s;">
+               <div class="w-12 h-12 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-inner">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+               </div>
+               <div>
+                  <h4 class="text-[15px] font-bold text-slate-900 dark:text-slate-100 drop-shadow-sm">Server Status</h4>
+                  <p class="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">Connected • 12ms ping</p>
+               </div>
+            </div>
+          }
+        </div>
+      }
+
+    </main>
+
+    <!-- Floating Action Button (Pop) -->
+    <button (click)="triggerSos()" class="absolute bottom-[100px] right-5 w-16 h-16 bg-gradient-to-tr from-red-500 to-red-600 text-white rounded-[20px] shadow-[0_8px_20px_rgba(239,68,68,0.4)] hover:shadow-[0_12px_25px_rgba(239,68,68,0.5)] flex items-center justify-center active:scale-90 hover:-translate-y-1 transition-all duration-300 z-30 border border-white/20">
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+    </button>
+
+    <!-- Glassmorphic Bottom Navigation Bar -->
+    <nav class="h-[84px] bg-white/80 dark:bg-[#141218]/80 backdrop-blur-2xl border-t border-slate-200/50 dark:border-white/5 w-full absolute bottom-0 left-0 flex justify-around items-center px-2 pb-3 z-40 transition-colors shadow-[0_-10px_40px_rgba(0,0,0,0.05)] dark:shadow-[0_-10px_40px_rgba(0,0,0,0.3)]">
+      <button (click)="setView('dashboard')" class="flex flex-col items-center justify-center gap-1 w-16 h-full pt-3 group">
+        <div class="w-14 h-8 rounded-full flex items-center justify-center transition-all duration-300 group-active:scale-95" [class.bg-indigo-100]="currentView() === 'dashboard' && !isDarkMode()" [class.bg-indigo-900]="currentView() === 'dashboard' && isDarkMode()" [class.text-indigo-700]="currentView() === 'dashboard' && !isDarkMode()" [class.text-indigo-300]="currentView() === 'dashboard' && isDarkMode()" [class.text-slate-500]="currentView() !== 'dashboard' && !isDarkMode()" [class.text-slate-400]="currentView() !== 'dashboard' && isDarkMode()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        </div>
+        <span class="text-[11px] font-bold tracking-wide transition-colors" [class.text-slate-900]="currentView() === 'dashboard' && !isDarkMode()" [class.text-slate-100]="currentView() === 'dashboard' && isDarkMode()" [class.text-slate-500]="currentView() !== 'dashboard' && !isDarkMode()" [class.text-slate-400]="currentView() !== 'dashboard' && isDarkMode()">Home</span>
+      </button>
+      
+      <button (click)="setView('shifts')" class="flex flex-col items-center justify-center gap-1 w-16 h-full pt-3 relative group">
+        <div class="w-14 h-8 rounded-full flex items-center justify-center transition-all duration-300 group-active:scale-95" [class.bg-indigo-100]="currentView() === 'shifts' && !isDarkMode()" [class.bg-indigo-900]="currentView() === 'shifts' && isDarkMode()" [class.text-indigo-700]="currentView() === 'shifts' && !isDarkMode()" [class.text-indigo-300]="currentView() === 'shifts' && isDarkMode()" [class.text-slate-500]="currentView() !== 'shifts' && !isDarkMode()" [class.text-slate-400]="currentView() !== 'shifts' && isDarkMode()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+        </div>
+        <span class="text-[11px] font-bold tracking-wide transition-colors" [class.text-slate-900]="currentView() === 'shifts' && !isDarkMode()" [class.text-slate-100]="currentView() === 'shifts' && isDarkMode()" [class.text-slate-500]="currentView() !== 'shifts' && !isDarkMode()" [class.text-slate-400]="currentView() !== 'shifts' && isDarkMode()">Shifts</span>
+        @if (pendingIncomingSwapsCount() > 0) { <span class="absolute top-3 right-3 w-2.5 h-2.5 bg-red-500 rounded-full border border-white dark:border-[#211f26] shadow-sm shadow-red-500/50"></span> }
+      </button>
+
+      <button (click)="setView('concierge')" class="flex flex-col items-center justify-center gap-1 w-16 h-full pt-3 relative group">
+        <div class="w-14 h-8 rounded-full flex items-center justify-center transition-all duration-300 relative group-active:scale-95" [class.bg-indigo-100]="currentView() === 'concierge' && !isDarkMode()" [class.bg-indigo-900]="currentView() === 'concierge' && isDarkMode()" [class.text-indigo-700]="currentView() === 'concierge' && !isDarkMode()" [class.text-indigo-300]="currentView() === 'concierge' && isDarkMode()" [class.text-slate-500]="currentView() !== 'concierge' && !isDarkMode()" [class.text-slate-400]="currentView() !== 'concierge' && isDarkMode()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          @if (pendingTasksCount() > 0) { <span class="absolute top-1 right-2.5 w-2.5 h-2.5 bg-indigo-500 rounded-full border border-white dark:border-indigo-900 shadow-sm shadow-indigo-500/50"></span> }
+        </div>
+        <span class="text-[11px] font-bold tracking-wide transition-colors" [class.text-slate-900]="currentView() === 'concierge' && !isDarkMode()" [class.text-slate-100]="currentView() === 'concierge' && isDarkMode()" [class.text-slate-500]="currentView() !== 'concierge' && !isDarkMode()" [class.text-slate-400]="currentView() !== 'concierge' && isDarkMode()">Desk</span>
+      </button>
+
+      <button (click)="setView('safety')" class="flex flex-col items-center justify-center gap-1 w-16 h-full pt-3 group">
+        <div class="w-14 h-8 rounded-full flex items-center justify-center transition-all duration-300 group-active:scale-95" [class.bg-indigo-100]="currentView() === 'safety' && !isDarkMode()" [class.bg-indigo-900]="currentView() === 'safety' && isDarkMode()" [class.text-indigo-700]="currentView() === 'safety' && !isDarkMode()" [class.text-indigo-300]="currentView() === 'safety' && isDarkMode()" [class.text-slate-500]="currentView() !== 'safety' && !isDarkMode()" [class.text-slate-400]="currentView() !== 'safety' && isDarkMode()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+        </div>
+        <span class="text-[11px] font-bold tracking-wide transition-colors" [class.text-slate-900]="currentView() === 'safety' && !isDarkMode()" [class.text-slate-100]="currentView() === 'safety' && isDarkMode()" [class.text-slate-500]="currentView() !== 'safety' && !isDarkMode()" [class.text-slate-400]="currentView() !== 'safety' && isDarkMode()">Safety</span>
+      </button>
+    </nav>
+
+    <!-- Add New Log Modal (Glass Bottom Sheet) -->
+    @if (isAddLogOpen()) {
+      <div class="absolute inset-0 bg-slate-900/30 dark:bg-black/50 backdrop-blur-sm z-[70] flex items-end justify-center" (click)="closeAddLog()">
+        <div class="bg-white/90 dark:bg-[#1e1b24]/95 glass-card w-full rounded-t-[32px] p-6 pb-12 shadow-[0_-20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.5)] animate-slide-up transition-colors border-t border-white/40 dark:border-white/10" (click)="$event.stopPropagation()">
+           <div class="w-10 h-1.5 bg-slate-300/80 dark:bg-slate-600/80 rounded-full mx-auto mb-6"></div>
+           
+           <h3 class="text-[24px] font-bold text-slate-900 dark:text-slate-100 mb-6 drop-shadow-sm">New Entry</h3>
+           
+           <div class="space-y-5">
+             <div class="flex gap-4">
+               <!-- 2026 Faux Date Input -->
+               <div class="relative flex-1 group">
+                 <input #logDateInput type="date" [value]="newLogDate()" (change)="updateNewLogDate($event)" (click)="openNativePicker($event)" class="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer">
+                 <div class="bg-white/70 dark:bg-slate-800/60 glass-card rounded-[16px] border border-white/50 dark:border-white/5 shadow-sm px-4 py-3 transition-all duration-300 group-hover:shadow-md group-hover:-translate-y-0.5 group-focus-within:ring-2 group-focus-within:ring-indigo-500/50 flex flex-col pointer-events-none">
+                   <label class="block text-[10px] font-black text-indigo-500 dark:text-indigo-400 uppercase tracking-widest mb-0.5">Date</label>
+                   <span class="text-[15px] font-black text-slate-900 dark:text-slate-100 drop-shadow-sm">{{ newLogDate() ? formatDisplayDate(newLogDate()) : 'Select...' }}</span>
+                 </div>
+               </div>
+               
+               <!-- 2026 Faux Time Input -->
+               <div class="relative flex-1 group">
+                 <input #logTimeInput type="time" [value]="newLogTime()" (change)="updateNewLogTime($event)" (click)="openNativePicker($event)" class="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer">
+                 <div class="bg-white/70 dark:bg-slate-800/60 glass-card rounded-[16px] border border-white/50 dark:border-white/5 shadow-sm px-4 py-3 transition-all duration-300 group-hover:shadow-md group-hover:-translate-y-0.5 group-focus-within:ring-2 group-focus-within:ring-indigo-500/50 flex flex-col pointer-events-none">
+                   <label class="block text-[10px] font-black text-indigo-500 dark:text-indigo-400 uppercase tracking-widest mb-0.5">Time</label>
+                   <span class="text-[15px] font-black text-slate-900 dark:text-slate-100 drop-shadow-sm">{{ newLogTime() ? formatDisplayTime(newLogTime()) : 'Select...' }}</span>
+                 </div>
+               </div>
+             </div>
+
+             <div>
+               <label class="block text-[12px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">Log Type</label>
+               <select #logTypeInput [value]="defaultLogType()" class="w-full h-[52px] bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-[16px] px-4 text-[15px] font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all duration-300 shadow-inner">
+                 <option value="visitor">Visitor</option>
+                 <option value="package">Package Delivery</option>
+                 <option value="maintenance">Maintenance Ticket</option>
+                 <option value="incident">Security Incident</option>
+               </select>
+             </div>
+             <div>
+               <label class="block text-[12px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">Title / Primary Info</label>
+               <input #logTitleInput type="text" placeholder="e.g., John Doe" class="w-full h-[52px] bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-[16px] px-4 text-[15px] font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all duration-300 placeholder:text-slate-400 shadow-inner">
+             </div>
+             <div>
+               <label class="block text-[12px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">Secondary Info / Unit</label>
+               <input #logSubInput type="text" placeholder="e.g., Apt 402" class="w-full h-[52px] bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-[16px] px-4 text-[15px] font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all duration-300 placeholder:text-slate-400 shadow-inner">
+             </div>
+           </div>
+
+           <div class="mt-8 flex justify-end gap-3">
+             <button (click)="closeAddLog()" class="px-6 py-3 text-slate-600 dark:text-slate-300 text-[14px] font-bold rounded-full transition-all duration-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95">Cancel</button>
+             <button (click)="submitNewLog(logTitleInput.value, logSubInput.value, logTypeInput.value, logDateInput.value, logTimeInput.value)" class="px-6 py-3 text-white bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-[14px] font-bold rounded-full transition-all duration-300 shadow-lg shadow-indigo-500/30 active:scale-95 hover:-translate-y-0.5">Save Entry</button>
+           </div>
+        </div>
+      </div>
+    }
+
+    <!-- Settings Modal (Glass Bottom Sheet) -->
+    @if (isSettingsOpen()) {
+      <div class="absolute inset-0 bg-slate-900/30 dark:bg-black/50 backdrop-blur-sm z-[70] flex items-end justify-center" (click)="closeSettings()">
+        <div class="bg-white/90 dark:bg-[#1e1b24]/95 glass-card w-full rounded-t-[32px] p-6 pb-12 shadow-[0_-20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.5)] animate-slide-up transition-colors border-t border-white/40 dark:border-white/10" (click)="$event.stopPropagation()">
+           <div class="w-10 h-1.5 bg-slate-300/80 dark:bg-slate-600/80 rounded-full mx-auto mb-6"></div>
+           
+           <h3 class="text-[24px] font-bold text-slate-900 dark:text-slate-100 mb-6 drop-shadow-sm">Settings</h3>
+           
+           <div class="space-y-4">
+             <!-- Theme Switch -->
+             <div class="flex items-center justify-between p-4 rounded-[20px] bg-slate-50/50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-700/50 cursor-pointer hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition-all duration-300" (click)="toggleTheme()">
+               <div class="flex flex-col">
+                 <span class="text-[16px] font-bold text-slate-900 dark:text-slate-100 transition-colors">Dark Mode</span>
+                 <span class="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 transition-colors">Adjust app appearance</span>
+               </div>
+               <div class="relative w-[56px] h-[34px] rounded-full transition-colors duration-300 border-2 shadow-inner" 
+                    [class.bg-indigo-500]="isDarkMode()" [class.border-indigo-500]="isDarkMode()" 
+                    [class.bg-slate-200]="!isDarkMode()" [class.border-slate-300]="!isDarkMode()">
+                  <div class="absolute top-[2px] rounded-full bg-white transition-all duration-300 shadow-md flex items-center justify-center" 
+                       [class.w-[26px]]="isDarkMode()" [class.h-[26px]]="isDarkMode()" [class.translate-x-[24px]]="isDarkMode()" 
+                       [class.w-[26px]]="!isDarkMode()" [class.h-[26px]]="!isDarkMode()" [class.translate-x-[2px]]="!isDarkMode()">
+                  </div>
+               </div>
+             </div>
+
+             <!-- Push Switch -->
+             <div class="flex items-center justify-between p-4 rounded-[20px] bg-slate-50/50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-700/50 cursor-pointer hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition-all duration-300" (click)="toggleSetting('push')">
+               <div class="flex flex-col">
+                 <span class="text-[16px] font-bold text-slate-900 dark:text-slate-100 transition-colors">Push Notifications</span>
+                 <span class="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 transition-colors">Get alerts for shifts</span>
+               </div>
+               <div class="relative w-[56px] h-[34px] rounded-full transition-colors duration-300 border-2 shadow-inner" 
+                    [class.bg-indigo-500]="pushNotifications()" [class.border-indigo-500]="pushNotifications()" 
+                    [class.bg-slate-200]="!pushNotifications()" [class.border-slate-300]="!pushNotifications() && !isDarkMode()" [class.dark:bg-slate-700]="!pushNotifications()" [class.dark:border-slate-600]="!pushNotifications()">
+                  <div class="absolute top-[2px] rounded-full bg-white transition-all duration-300 shadow-md" 
+                       [class.w-[26px]]="pushNotifications()" [class.h-[26px]]="pushNotifications()" [class.translate-x-[24px]]="pushNotifications()" 
+                       [class.w-[26px]]="!pushNotifications()" [class.h-[26px]]="!pushNotifications()" [class.translate-x-[2px]]="!pushNotifications()">
+                  </div>
+               </div>
+             </div>
+
+             <!-- Critical Switch -->
+             <div class="flex items-center justify-between p-4 rounded-[20px] bg-slate-50/50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-700/50 cursor-pointer hover:bg-slate-100/50 dark:hover:bg-slate-800/50 transition-all duration-300" (click)="toggleSetting('critical')">
+               <div class="flex flex-col">
+                 <span class="text-[16px] font-bold text-slate-900 dark:text-slate-100 transition-colors">Critical Alerts</span>
+                 <span class="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 transition-colors">SOS overrides Do Not Disturb</span>
+               </div>
+               <div class="relative w-[56px] h-[34px] rounded-full transition-colors duration-300 border-2 shadow-inner" 
+                    [class.bg-indigo-500]="criticalAlerts()" [class.border-indigo-500]="criticalAlerts()" 
+                    [class.bg-slate-200]="!criticalAlerts()" [class.border-slate-300]="!criticalAlerts() && !isDarkMode()" [class.dark:bg-slate-700]="!criticalAlerts()" [class.dark:border-slate-600]="!criticalAlerts()">
+                  <div class="absolute top-[2px] rounded-full bg-white transition-all duration-300 shadow-md" 
+                       [class.w-[26px]]="criticalAlerts()" [class.h-[26px]]="criticalAlerts()" [class.translate-x-[24px]]="criticalAlerts()" 
+                       [class.w-[26px]]="!criticalAlerts()" [class.h-[26px]]="!criticalAlerts()" [class.translate-x-[2px]]="!criticalAlerts()">
+                  </div>
+               </div>
+             </div>
+           </div>
+
+           <div class="mt-8 flex justify-end">
+             <button (click)="closeSettings()" class="px-6 py-3 text-white font-bold text-[14px] bg-indigo-900 hover:bg-indigo-800 dark:bg-indigo-500 dark:hover:bg-indigo-400 rounded-full transition-all duration-300 shadow-md active:scale-95 hover:-translate-y-0.5">Done</button>
+           </div>
+        </div>
+      </div>
+    }
+
+    <!-- Dialog Overlay (SOS) -->
+    @if (sosState() === 'confirming') {
+      <div class="absolute inset-0 bg-slate-900/40 dark:bg-black/60 backdrop-blur-md z-[80] flex items-center justify-center p-6" (click)="cancelSosConfirmation()">
+        <div class="bg-white/95 dark:bg-slate-800/95 glass-card rounded-[32px] border border-white/50 dark:border-white/10 max-w-sm w-full p-8 transition-colors shadow-[0_20px_60px_rgba(0,0,0,0.3)] animate-slide-up" (click)="$event.stopPropagation()">
+          <div class="flex flex-col items-center text-center">
+            <div class="w-20 h-20 bg-red-100 dark:bg-red-500/20 rounded-full flex items-center justify-center mb-5 shadow-inner">
+              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-red-600 dark:text-red-500"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+            </div>
+            <h2 class="text-[26px] font-black text-slate-900 dark:text-slate-100 mb-3 transition-colors drop-shadow-sm">Trigger SOS?</h2>
+            <p class="text-[15px] font-medium text-slate-600 dark:text-slate-400 mb-8 transition-colors leading-relaxed">This will immediately alert all available units and notify local emergency services.</p>
+          </div>
+          <div class="flex flex-col gap-3">
+            <button (click)="activateSos()" class="w-full py-3.5 text-[15px] font-bold text-white bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-500/40 rounded-full transition-all duration-300 active:scale-95">Confirm Emergency</button>
+            <button (click)="cancelSosConfirmation()" class="w-full py-3.5 text-[15px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 rounded-full transition-all duration-300 active:scale-95">Cancel</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Bottom Sheet (Shift Details) -->
+    @if (selectedShift(); as shift) {
+      <div class="absolute inset-0 bg-slate-900/30 dark:bg-black/50 backdrop-blur-sm z-[60] flex items-end justify-center" (click)="closeShiftDetails()">
+        <div class="bg-white/95 dark:bg-[#1e1b24]/95 glass-card w-full h-auto max-h-[90%] rounded-t-[32px] p-6 pb-12 shadow-[0_-20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.5)] border-t border-white/40 dark:border-white/10 animate-slide-up overflow-y-auto transition-colors" (click)="$event.stopPropagation()">
+          
+          <div class="w-10 h-1.5 bg-slate-300/80 dark:bg-slate-600/80 rounded-full mx-auto mb-6"></div>
+
+          <div class="flex justify-between items-start mb-6">
+            <div>
+              <h3 class="text-[28px] font-black transition-colors drop-shadow-sm" [class]="getRoleTextClass(shift)">{{ shift.role }}</h3>
+              <p class="text-[15px] font-semibold text-slate-500 dark:text-slate-400 mt-1 transition-colors">{{ shift.location }}</p>
+            </div>
+            <div class="text-right">
+              <span class="inline-block text-[11px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-lg transition-colors shadow-inner">{{ shift.date }}</span>
+              <span class="block text-[15px] font-bold text-slate-800 dark:text-slate-200 mt-2 transition-colors">{{ shift.time }}</span>
+            </div>
+          </div>
+
+          <!-- Shift Appearance Selector -->
+          <div class="mb-6 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-700/50 px-5 py-4 rounded-[20px] transition-colors shadow-inner">
+            <span class="text-[12px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest transition-colors">Color Tag</span>
+            <div class="flex gap-3">
+              @for (color of shiftColors; track color) {
+                <button (click)="updateShiftColor(shift.id, color)"
+                        class="w-8 h-8 rounded-full transition-all duration-300 shadow-sm"
+                        [class]="getColorSelectorClass(color, (shift.color || 'slate') === color)">
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Editable Tasks Section -->
+          <div class="mb-8">
+            <h4 class="text-[12px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-4 transition-colors">Assigned Tasks</h4>
+            <div class="space-y-4">
+              @for (task of shift.tasks; track task.id) {
+                <div class="flex items-start gap-4 text-[16px] font-medium text-slate-800 dark:text-slate-200 group cursor-pointer transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 -mx-2 rounded-xl" (click)="toggleTaskCompletion(shift.id, task.id)">
+                  <div class="mt-0.5 transition-colors" [class.text-indigo-500]="task.completed" [class.dark:text-indigo-400]="task.completed" [class.text-slate-300]="!task.completed" [class.dark:text-slate-600]="!task.completed">
+                    @if (task.completed) {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="drop-shadow-sm"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"></path></svg>
+                    } @else {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect></svg>
+                    }
+                  </div>
+                  <span class="leading-snug flex-1 transition-all duration-300 font-semibold" [class.line-through]="task.completed" [class.text-slate-400]="task.completed" [class.dark:text-slate-500]="task.completed">{{ task.desc }}</span>
+                  <button (click)="removeTask(shift.id, task.id); $event.stopPropagation()" class="text-slate-300 hover:text-red-500 dark:text-slate-600 dark:hover:text-red-400 active:scale-90 transition-all duration-300 p-1 opacity-0 group-hover:opacity-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                  </button>
+                </div>
+              }
+            </div>
+            
+            <div class="flex items-center gap-3 mt-5">
+              <input #newTask type="text" placeholder="Add a new task..." class="flex-1 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-full py-3.5 px-5 text-[15px] font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all shadow-inner placeholder:text-slate-400" (keyup.enter)="addTask(shift.id, newTask.value); newTask.value=''">
+              <button (click)="addTask(shift.id, newTask.value); newTask.value=''" class="w-12 h-12 flex items-center justify-center bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-full shrink-0 hover:bg-indigo-200 dark:hover:bg-indigo-500/30 active:scale-90 transition-all shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Editable Notes Section -->
+          <div class="mb-8 flex flex-col">
+            <h4 class="text-[12px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-4 transition-colors">Shift Notes</h4>
+            <textarea 
+              [value]="shift.notes || ''"
+              (change)="updateNotes(shift.id, $event)"
+              placeholder="Tap to add notes..."
+              class="w-full bg-amber-50/50 dark:bg-amber-900/10 border border-amber-200/50 dark:border-amber-700/30 text-amber-900 dark:text-amber-100 p-5 rounded-[20px] text-[15px] font-semibold leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400/50 dark:focus:ring-amber-600/50 resize-none min-h-[120px] placeholder:text-amber-600/40 dark:placeholder:text-amber-500/30 transition-all shadow-inner"
+            ></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex gap-3 mt-4">
+            <button (click)="openSwapModal(shift.id)" class="flex-1 py-3.5 text-[14px] font-bold text-white bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 shadow-lg shadow-indigo-500/30 rounded-full transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 4-4 4"/><path d="M12 7H4a2 2 0 0 0-2 2v3"/><path d="m16 21-4-4 4-4"/><path d="M12 17h8a2 2 0 0 0 2-2v-3"/></svg>
+              Swap / Cover
+            </button>
+            <button (click)="closeShiftDetails()" class="flex-1 py-3.5 text-[14px] font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-all duration-300 active:scale-[0.98]">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Swap Request Modal Overlay -->
+    @if (activeSwapModalShiftId()) {
+      <div class="absolute inset-0 bg-slate-900/40 dark:bg-black/60 backdrop-blur-md z-[80] flex items-center justify-center p-6" (click)="closeSwapModal()">
+         <div class="bg-white/95 dark:bg-[#1e1b24]/95 glass-card rounded-[32px] border border-white/50 dark:border-white/10 w-full max-w-sm p-7 flex flex-col shadow-[0_20px_60px_rgba(0,0,0,0.3)] animate-slide-up transition-colors" (click)="$event.stopPropagation()">
+           <h2 class="text-[26px] font-black text-slate-900 dark:text-slate-100 mb-2 transition-colors drop-shadow-sm">Request Coverage</h2>
+           <p class="text-[14px] font-medium text-slate-500 dark:text-slate-400 mb-6 transition-colors">Select a colleague to offer this shift to.</p>
+
+           <div class="space-y-3 mb-8 max-h-[220px] overflow-y-auto pr-2">
+              @for (colleague of colleagues; track colleague.id) {
+                 <div (click)="selectColleagueForSwap(colleague.id)" 
+                      class="flex items-center p-4 rounded-[20px] transition-all duration-300 cursor-pointer active:scale-[0.98] border"
+                      [class.bg-indigo-50]="selectedColleagueIdForSwap() === colleague.id && !isDarkMode()"
+                      [class.border-indigo-200]="selectedColleagueIdForSwap() === colleague.id && !isDarkMode()"
+                      [class.bg-indigo-500/20]="selectedColleagueIdForSwap() === colleague.id && isDarkMode()"
+                      [class.border-indigo-500/50]="selectedColleagueIdForSwap() === colleague.id && isDarkMode()"
+                      [class.bg-slate-50]="selectedColleagueIdForSwap() !== colleague.id && !isDarkMode()"
+                      [class.border-slate-100]="selectedColleagueIdForSwap() !== colleague.id && !isDarkMode()"
+                      [class.bg-slate-800/40]="selectedColleagueIdForSwap() !== colleague.id && isDarkMode()"
+                      [class.border-slate-700/50]="selectedColleagueIdForSwap() !== colleague.id && isDarkMode()">
+                    <div class="w-12 h-12 rounded-full flex items-center justify-center text-[14px] font-bold mr-4 shadow-inner {{colleague.color}}">
+                       {{colleague.initials}}
+                    </div>
+                    <span class="font-bold text-[16px] text-slate-900 dark:text-slate-100 flex-1 transition-colors drop-shadow-sm">{{colleague.name}}</span>
+                    @if (selectedColleagueIdForSwap() === colleague.id) {
+                       <div class="text-indigo-600 dark:text-indigo-400 animate-slide-up" style="animation-duration: 0.2s;">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                       </div>
+                    }
+                 </div>
+              }
+           </div>
+
+           <div class="flex flex-col gap-3 mt-auto">
+              <button (click)="submitSwapRequest()" 
+                      [disabled]="!selectedColleagueIdForSwap()"
+                      class="w-full py-3.5 text-[15px] font-bold rounded-full transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                      [class.bg-gradient-to-r]="selectedColleagueIdForSwap()"
+                      [class.from-indigo-500]="selectedColleagueIdForSwap()"
+                      [class.to-indigo-600]="selectedColleagueIdForSwap()"
+                      [class.text-white]="selectedColleagueIdForSwap()"
+                      [class.shadow-lg]="selectedColleagueIdForSwap()"
+                      [class.shadow-indigo-500/30]="selectedColleagueIdForSwap()"
+                      [class.active:scale-95]="selectedColleagueIdForSwap()"
+                      [class.bg-slate-200]="!selectedColleagueIdForSwap() && !isDarkMode()"
+                      [class.text-slate-400]="!selectedColleagueIdForSwap() && !isDarkMode()"
+                      [class.bg-slate-800]="!selectedColleagueIdForSwap() && isDarkMode()"
+                      [class.text-slate-600]="!selectedColleagueIdForSwap() && isDarkMode()">
+                Send Request
+              </button>
+              <button (click)="closeSwapModal()" class="w-full py-3 text-[14px] font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 rounded-full transition-all duration-300 active:scale-95">Cancel</button>
+           </div>
+         </div>
+      </div>
+    }
+
+  </div>
+</div>
