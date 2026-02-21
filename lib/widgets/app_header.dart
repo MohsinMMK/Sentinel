@@ -1,0 +1,201 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import '../controllers/app_controller.dart';
+
+/// Material 3 AppBar-style header with glass morphism effect.
+/// 
+/// Features:
+/// - Uses Theme.of(context).colorScheme for proper theme integration
+/// - Supports both light and dark themes
+/// - Adapts to SOS state with emergency colors
+/// - Responsive layout with proper Material 3 spacing
+class AppHeader extends StatelessWidget {
+  final AppController controller;
+
+  const AppHeader({super.key, required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final isSosActive = controller.sosState == SosState.active;
+    
+    // Material 3 color adaptations
+    final backgroundColor = isSosActive
+        ? colorScheme.error
+        : isDark
+            ? colorScheme.surface.withOpacity(0.7)
+            : colorScheme.surface.withOpacity(0.7);
+    
+    final foregroundColor = isSosActive
+        ? colorScheme.onError
+        : colorScheme.onSurface;
+    
+    final borderColor = isDark
+        ? colorScheme.outlineVariant.withOpacity(0.2)
+        : colorScheme.outlineVariant.withOpacity(0.5);
+
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        border: Border(
+          bottom: BorderSide(
+            color: borderColor,
+            width: 1,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.shadow.withOpacity(isDark ? 0.3 : 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Title with Material 3 typography
+              Text(
+                isSosActive ? 'EMERGENCY ACTIVE' : 'Sentinel',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: foregroundColor,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              
+              // Action button: Resolve SOS or User Avatar
+              if (isSosActive)
+                _ResolveButton(
+                  onTap: () => controller.resolveSos(),
+                  colorScheme: colorScheme,
+                )
+              else
+                _UserAvatarButton(
+                  userName: controller.userName,
+                  onTap: () => controller.openSettings(),
+                  colorScheme: colorScheme,
+                  isDark: isDark,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Resolve SOS button with Material 3 filled button style
+class _ResolveButton extends StatelessWidget {
+  final VoidCallback onTap;
+  final ColorScheme colorScheme;
+
+  const _ResolveButton({
+    required this.onTap,
+    required this.colorScheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: colorScheme.onError.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: colorScheme.onError.withOpacity(0.3),
+          ),
+        ),
+        child: Text(
+          'RESOLVE',
+          style: TextStyle(
+            color: colorScheme.onError,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// User avatar button with gradient background
+class _UserAvatarButton extends StatelessWidget {
+  final String userName;
+  final VoidCallback onTap;
+  final ColorScheme colorScheme;
+  final bool isDark;
+
+  const _UserAvatarButton({
+    required this.userName,
+    required this.onTap,
+    required this.colorScheme,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Generate initials from user name
+    final initials = userName
+        .split(' ')
+        .where((n) => n.isNotEmpty)
+        .map((n) => n[0].toUpperCase())
+        .take(2)
+        .join();
+
+    // Use primary color from theme for consistency
+    final primaryColor = colorScheme.primary;
+    final primaryContainer = colorScheme.primaryContainer;
+    final onPrimaryContainer = colorScheme.onPrimaryContainer;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [primaryColor.withOpacity(0.3), primaryColor.withOpacity(0.1)]
+                : [primaryContainer, primaryContainer.withOpacity(0.7)],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: primaryColor.withOpacity(isDark ? 0.2 : 0.15),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+          border: Border.all(
+            color: isDark
+                ? colorScheme.outline.withOpacity(0.2)
+                : colorScheme.outline.withOpacity(0.3),
+          ),
+        ),
+        child: Center(
+          child: Text(
+            initials,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: isDark ? primaryColor : onPrimaryContainer,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
