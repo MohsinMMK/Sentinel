@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../controllers/app_controller.dart';
+import '../models/models.dart';
 
 /// Material 3 navigation bar with glassmorphic effect.
 /// 
@@ -72,6 +73,15 @@ class BottomNav extends StatelessWidget {
                 hasBadge: false,
                 onTap: () => controller.setView(ViewType.safety),
               ),
+              if (controller.hasPermission(Permission.viewReports))
+                _NavItem(
+                  icon: Icons.bar_chart_outlined,
+                  activeIcon: Icons.bar_chart_rounded,
+                  label: 'Reports',
+                  isActive: controller.currentView == ViewType.reports,
+                  hasBadge: false,
+                  onTap: () => controller.setView(ViewType.reports),
+                ),
             ],
           ),
         ),

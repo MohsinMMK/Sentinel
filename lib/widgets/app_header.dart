@@ -71,18 +71,67 @@ class AppHeader extends StatelessWidget {
                 ),
               ),
               
-              // Action button: Resolve SOS or User Avatar
+              // Action buttons
               if (isSosActive)
                 _ResolveButton(
                   onTap: () => controller.resolveSos(),
                   colorScheme: colorScheme,
                 )
               else
-                _UserAvatarButton(
-                  userName: controller.userName,
-                  onTap: () => controller.openSettings(),
-                  colorScheme: colorScheme,
-                  isDark: isDark,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Notification bell
+                    GestureDetector(
+                      onTap: () => controller.openNotificationPanel(),
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              Icons.notifications_outlined,
+                              color: foregroundColor,
+                              size: 24,
+                            ),
+                            if (controller.unreadNotificationCount > 0)
+                              Positioned(
+                                top: 4,
+                                right: 4,
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.error,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                  child: Text(
+                                    controller.unreadNotificationCount > 9
+                                        ? '9+'
+                                        : '${controller.unreadNotificationCount}',
+                                    style: TextStyle(
+                                      color: colorScheme.onError,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // User avatar
+                    _UserAvatarButton(
+                      userName: controller.userName,
+                      onTap: () => controller.openSettings(),
+                      colorScheme: colorScheme,
+                      isDark: isDark,
+                    ),
+                  ],
                 ),
             ],
           ),

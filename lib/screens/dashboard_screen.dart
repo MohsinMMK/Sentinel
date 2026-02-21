@@ -76,7 +76,7 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   const Gap(4),
                   Text(
-                    '${controller.userRole} • Main Desk',
+                    '${controller.userRoleDisplay} • Main Desk',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -164,37 +164,38 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ),
               const Gap(12),
-              Row(
-                children: [
-                  _QuickActionButton(
-                    icon: Icons.inventory_2_outlined,
-                    label: 'Log\nPackage',
-                    color: Colors.blue,
-                    onTap: () => controller.openAddLog(LogEntryType.package),
-                  ),
-                  const Gap(12),
-                  _QuickActionButton(
-                    icon: Icons.people_outline,
-                    label: 'New\nVisitor',
-                    color: Colors.amber,
-                    onTap: () => controller.openAddLog(LogEntryType.visitor),
-                  ),
-                  const Gap(12),
-                  _QuickActionButton(
-                    icon: Icons.build_outlined,
-                    label: 'Report\nIssue',
-                    color: Colors.teal,
-                    onTap: () => controller.openAddLog(LogEntryType.maintenance),
-                  ),
-                  const Gap(12),
-                  _QuickActionButton(
-                    icon: Icons.warning_amber_outlined,
-                    label: 'Log\nIncident',
-                    color: Colors.red,
-                    onTap: () => controller.openAddLog(LogEntryType.incident),
-                  ),
-                ],
-              ),
+              if (controller.hasPermission(Permission.createLogs))
+                Row(
+                  children: [
+                    _QuickActionButton(
+                      icon: Icons.inventory_2_outlined,
+                      label: 'Log\nPackage',
+                      color: Colors.blue,
+                      onTap: () => controller.openAddLog(LogEntryType.package),
+                    ),
+                    const Gap(12),
+                    _QuickActionButton(
+                      icon: Icons.people_outline,
+                      label: 'New\nVisitor',
+                      color: Colors.amber,
+                      onTap: () => controller.openAddLog(LogEntryType.visitor),
+                    ),
+                    const Gap(12),
+                    _QuickActionButton(
+                      icon: Icons.build_outlined,
+                      label: 'Report\nIssue',
+                      color: Colors.teal,
+                      onTap: () => controller.openAddLog(LogEntryType.maintenance),
+                    ),
+                    const Gap(12),
+                    _QuickActionButton(
+                      icon: Icons.warning_amber_outlined,
+                      label: 'Log\nIncident',
+                      color: Colors.red,
+                      onTap: () => controller.openAddLog(LogEntryType.incident),
+                    ),
+                  ],
+                ),
               const Gap(24),
               // Building Systems
               Text(
@@ -214,7 +215,7 @@ class DashboardScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final system = controller.buildingSystems[index];
                     final statusColor = _getSystemStatusColor(system.status, colorScheme);
-                    final canFix = system.status != BuildingSystemStatus.operational;
+                    final canFix = system.status != BuildingSystemStatus.operational && controller.hasPermission(Permission.resolveIssues);
                     
                     return GestureDetector(
                       onTap: canFix ? () => controller.resolveSystemIssue(system.id) : null,

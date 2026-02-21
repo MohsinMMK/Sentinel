@@ -48,11 +48,27 @@ class ShiftsScreen extends StatelessWidget {
                     ),
                   ),
                   const Gap(4),
-                  Text(
-                    'Manage your upcoming shifts and swaps.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Manage your upcoming shifts and swaps.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      if (controller.hasPermission(Permission.createShifts))
+                        FilledButton.icon(
+                          onPressed: () => controller.openCreateShift(),
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Create'),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -439,22 +455,50 @@ class ShiftsScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
+              SizedBox(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(
-                  color: req.colleague.backgroundColor,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    req.colleague.initials,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: req.colleague.textColor,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: req.colleague.backgroundColor,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          req.colleague.initials,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: req.colleague.textColor,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: switch (req.colleague.availabilityStatus) {
+                            'available' => const Color(0xFF10B981),
+                            'on_shift' => const Color(0xFFF59E0B),
+                            _ => Colors.grey,
+                          },
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: colorScheme.surface,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const Gap(12),
@@ -521,7 +565,7 @@ class ShiftsScreen extends StatelessWidget {
               ),
             ),
           const Gap(16),
-          if (isIncoming && req.status == SwapRequestStatus.pending)
+          if (isIncoming && req.status == SwapRequestStatus.pending && controller.hasPermission(Permission.approveSwaps))
             Row(
               children: [
                 Expanded(

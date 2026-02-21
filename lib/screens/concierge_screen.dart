@@ -62,16 +62,17 @@ class ConciergeScreen extends StatelessWidget {
                       color: colorScheme.onSurface,
                     ),
                   ),
-                  FilledButton(
-                    onPressed: controller.openAddLog,
-                    child: const Text(
-                      'Add New',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
+                  if (controller.hasPermission(Permission.createLogs))
+                    FilledButton(
+                      onPressed: controller.openAddLog,
+                      child: const Text(
+                        'Add New',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

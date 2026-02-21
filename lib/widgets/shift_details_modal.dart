@@ -212,8 +212,10 @@ class ShiftDetailsModal extends StatelessWidget {
                               task: task,
                               shiftId: shift.id,
                               controller: controller,
+                              canEdit: controller.hasPermission(Permission.manageTasks),
                             )),
                           const SizedBox(height: 12),
+                          if (controller.hasPermission(Permission.manageTasks))
                           // Add Task Input
                           Row(
                             children: [
@@ -285,12 +287,14 @@ class ShiftDetailsModal extends StatelessWidget {
                               shift: shift,
                               controller: controller,
                               colorScheme: colorScheme,
+                              readOnly: !controller.hasPermission(Permission.manageTasks),
                             ),
                           ),
                           const SizedBox(height: 24),
                           // Action Buttons
                           Row(
                             children: [
+                              if (controller.hasPermission(Permission.requestSwaps))
                               Expanded(
                                 child: ElevatedButton.icon(
                                   onPressed: () {
@@ -355,11 +359,13 @@ class _NotesTextField extends StatefulWidget {
   final Shift shift;
   final AppController controller;
   final ColorScheme colorScheme;
+  final bool readOnly;
 
   const _NotesTextField({
     required this.shift,
     required this.controller,
     required this.colorScheme,
+    this.readOnly = false,
   });
 
   @override
@@ -398,7 +404,8 @@ class _NotesTextFieldState extends State<_NotesTextField> {
     return TextField(
       maxLines: 4,
       controller: _textController,
-      onChanged: (value) => widget.controller.updateNotes(widget.shift.id, value),
+      readOnly: widget.readOnly,
+      onChanged: widget.readOnly ? null : (value) => widget.controller.updateNotes(widget.shift.id, value),
       style: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w600,
@@ -420,11 +427,13 @@ class _TaskItem extends StatelessWidget {
   final ShiftTask task;
   final String shiftId;
   final AppController controller;
+  final bool canEdit;
 
   const _TaskItem({
     required this.task,
     required this.shiftId,
     required this.controller,
+    this.canEdit = true,
   });
 
   @override
@@ -432,7 +441,7 @@ class _TaskItem extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     
     return GestureDetector(
-      onTap: () => controller.toggleTaskCompletion(shiftId, task.id),
+      onTap: canEdit ? () => controller.toggleTaskCompletion(shiftId, task.id) : null,
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -464,14 +473,15 @@ class _TaskItem extends StatelessWidget {
                 ),
               ),
             ),
-            GestureDetector(
-              onTap: () => controller.removeTask(shiftId, task.id),
-              child: Icon(
-                Icons.delete_outline,
-                size: 20,
-                color: colorScheme.onSurfaceVariant,
+            if (canEdit)
+              GestureDetector(
+                onTap: () => controller.removeTask(shiftId, task.id),
+                child: Icon(
+                  Icons.delete_outline,
+                  size: 20,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
           ],
         ),
       ),

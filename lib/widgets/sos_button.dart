@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/app_controller.dart';
+import '../models/models.dart';
 
 /// Animated SOS button with haptic feedback.
 ///
@@ -114,6 +115,10 @@ class _SosButtonState extends State<SosButton>
     // Use Material 3 error colors
     final errorColor = colorScheme.error;
     final errorContainer = colorScheme.errorContainer;
+
+    if (!widget.controller.hasPermission(Permission.triggerSos)) {
+      return const SizedBox.shrink();
+    }
 
     return Positioned(
       bottom: 100,

@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../controllers/app_controller.dart';
+import '../models/models.dart';
 import 'glass_card.dart';
 
 /// Settings bottom sheet using Material 3 design.
@@ -77,6 +78,46 @@ class SettingsModal extends StatelessWidget {
                         value: controller.criticalAlerts,
                         onChanged: () => controller.toggleSetting('critical'),
                       ),
+                      if (controller.hasPermission(Permission.viewAuditLog)) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              controller.closeSettings();
+                              controller.openAuditLog();
+                            },
+                            icon: const Icon(Icons.shield, size: 18),
+                            label: const Text(
+                              'Activity Log',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (controller.hasPermission(Permission.manageUsers)) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              controller.closeSettings();
+                              controller.openAdminPanel();
+                            },
+                            icon: const Icon(Icons.admin_panel_settings, size: 18),
+                            label: const Text(
+                              'Manage Users',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       SizedBox(
                         width: double.infinity,
