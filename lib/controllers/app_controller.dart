@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../models/models.dart';
 import '../services/supabase_service.dart';
 
-enum ViewType { dashboard, shifts, concierge, safety }
+enum ViewType { dashboard, shifts, concierge, safety, reports }
 
 enum SosState { idle, confirming, active }
 
@@ -108,9 +108,11 @@ class AppController extends ChangeNotifier {
   // User Info
   String _userName = "Alex Carter";
   String get userName => _userName;
-  
-  String _userRole = "Lead Concierge & Security";
-  String get userRole => _userRole;
+
+  UserRole _userRole = UserRole.guard;
+  UserRole get userRole => _userRole;
+  String get userRoleDisplay => _userRole.displayName;
+  bool hasPermission(Permission p) => _userRole.hasPermission(p);
 
   // Shift Swapping State
   ShiftsTab _shiftsTab = ShiftsTab.schedule;
@@ -150,6 +152,32 @@ class AppController extends ChangeNotifier {
 
   List<CameraFeed> _cameraFeeds = [];
   List<CameraFeed> get cameraFeeds => _cameraFeeds;
+
+  List<AppNotification> _notifications = [];
+  List<AppNotification> get notifications => _notifications;
+
+  // Create Shift State
+  bool _isCreateShiftOpen = false;
+  bool get isCreateShiftOpen => _isCreateShiftOpen;
+
+  // Audit Log State
+  bool _isAuditLogOpen = false;
+  bool get isAuditLogOpen => _isAuditLogOpen;
+
+  List<AuditEntry> _auditLog = [];
+  List<AuditEntry> get auditLog => _auditLog;
+
+  // Reports State
+  List<DailyStats> _dailyStats = [];
+  List<DailyStats> get dailyStats => _dailyStats;
+
+  String _reportsPeriod = '7d';
+  String get reportsPeriod => _reportsPeriod;
+
+  bool _isNotificationPanelOpen = false;
+  bool get isNotificationPanelOpen => _isNotificationPanelOpen;
+
+  int get unreadNotificationCount => _notifications.where((n) => !n.isRead).length;
 
   // Computed Properties
   String get currentTimeString {
@@ -312,7 +340,7 @@ class AppController extends ChangeNotifier {
     try {
       final profileData = await _supabase.profiles.select().eq('id', userId).single();
       _userName = profileData['name'] as String;
-      _userRole = profileData['role'] as String;
+      _userRole = UserRole.fromString(profileData['role'] as String?);
     } catch (e) {
       debugPrint('Error fetching profile: $e');
     }
@@ -326,6 +354,23 @@ class AppController extends ChangeNotifier {
       _handleSystemsStream(data);
     });
 
+    _supabase.safetyProtocols.stream(primaryKey: ['id']).order('title').listen((data) {
+      _handleProtocolsStream(data);
+    });
+
+    _supabase.cameraFeeds.stream(primaryKey: ['id']).order('name').listen((data) {
+      _handleCameraFeedsStream(data);
+    });
+
+    _supabase.notifications.stream(primaryKey: ['id']).eq('user_id', userId)
+        .order('created_at', ascending: false).listen((data) {
+      _handleNotificationsStream(data);
+    });
+
+    _supabase.subscribeToTable('profiles', (payload) {
+      _fetchColleagues();
+    });
+
     _supabase.subscribeToTable('shifts', (payload) {
       _fetchShifts();
     });
@@ -334,11 +379,20 @@ class AppController extends ChangeNotifier {
       _fetchSwapRequests();
     });
     
+    // Audit log stream for Lead+
+    if (hasPermission(Permission.viewAuditLog)) {
+      _supabase.subscribeToTable('audit_log', (payload) {
+        _fetchAuditLog();
+      });
+    }
+
     // Initial fetches for non-streamed data
     await Future.wait([
       _fetchColleagues(),
       _fetchShifts(),
-      _fetchSwapRequests()
+      _fetchSwapRequests(),
+      if (hasPermission(Permission.viewAuditLog)) _fetchAuditLog(),
+      if (hasPermission(Permission.viewReports)) _fetchReports(),
     ]);
   }
 
@@ -365,6 +419,10 @@ class AppController extends ChangeNotifier {
           initials: initials,
           backgroundColor: Colors.grey.shade800,
           textColor: Colors.white,
+          availabilityStatus: json['availability_status'] as String? ?? 'available',
+          avatarUrl: json['avatar_url'] as String?,
+          contactNumber: json['contact_number'] as String?,
+          role: json['role'] as String? ?? 'Guard',
         );
       }).toList();
       notifyListeners();
@@ -456,6 +514,64 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  void _handleProtocolsStream(List<Map<String, dynamic>> data) {
+    try {
+      _safetyProtocols = data.map((json) {
+        return Protocol(
+          id: json['id'],
+          title: json['title'],
+          category: json['category'],
+          description: json['description'],
+          isFavorite: json['is_favorite'] as bool? ?? false,
+        );
+      }).toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error handling protocols stream: $e');
+    }
+  }
+
+  void _handleCameraFeedsStream(List<Map<String, dynamic>> data) {
+    try {
+      _cameraFeeds = data.map((json) {
+        CameraStatus status;
+        switch (json['status']) {
+          case 'live': status = CameraStatus.live; break;
+          case 'recording': status = CameraStatus.recording; break;
+          default: status = CameraStatus.offline;
+        }
+        return CameraFeed(
+          id: json['id'],
+          name: json['name'],
+          status: status,
+          imgUrl: json['img_url'] ?? '',
+        );
+      }).toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error handling camera feeds stream: $e');
+    }
+  }
+
+  void _handleNotificationsStream(List<Map<String, dynamic>> data) {
+    try {
+      _notifications = data.map((json) {
+        return AppNotification(
+          id: json['id'],
+          type: json['type'] as String,
+          title: json['title'] as String,
+          body: json['body'] as String,
+          isRead: json['is_read'] as bool? ?? false,
+          createdAt: DateTime.parse(json['created_at']),
+          metadata: (json['metadata'] as Map<String, dynamic>?) ?? {},
+        );
+      }).toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error handling notifications stream: $e');
+    }
+  }
+
   Future<void> _fetchShifts() async {
     try {
       final data = await _supabase.shifts.select();
@@ -471,7 +587,11 @@ class AppController extends ChangeNotifier {
           role: json['role'],
           location: json['location'],
           color: json['color_name'] ?? 'indigo',
-          tasks: [], // Ignoring tasks decoding for brevity
+          tasks: (json['tasks'] as List<dynamic>?)?.map((t) => ShiftTask(
+            id: t['id'] as String,
+            desc: t['desc'] as String,
+            completed: t['completed'] as bool? ?? false,
+          )).toList() ?? [],
           notes: json['notes'] ?? '',
         );
       }).toList();
@@ -570,6 +690,70 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> _fetchAuditLog() async {
+    try {
+      final data = await _supabase.auditLog
+          .select('*, actor:profiles!actor_id(name)')
+          .order('created_at', ascending: false)
+          .limit(100);
+      _auditLog = data.map((json) {
+        final actorJson = json['actor'] as Map<String, dynamic>?;
+        return AuditEntry(
+          id: json['id'],
+          actorName: actorJson?['name'] as String? ?? 'System',
+          action: json['action'] as String,
+          targetType: json['target_type'] as String?,
+          metadata: (json['metadata'] as Map<String, dynamic>?) ?? {},
+          createdAt: DateTime.parse(json['created_at']),
+        );
+      }).toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error fetching audit log: $e');
+    }
+  }
+
+  Future<void> _fetchReports() async {
+    try {
+      final days = switch (_reportsPeriod) {
+        '7d' => 7,
+        '30d' => 30,
+        _ => 90,
+      };
+      final cutoff = DateTime.now().subtract(Duration(days: days));
+      final cutoffStr = '${cutoff.year}-${cutoff.month.toString().padLeft(2, '0')}-${cutoff.day.toString().padLeft(2, '0')}';
+
+      final data = await _supabase.client.from('daily_stats')
+          .select()
+          .gte('date', cutoffStr)
+          .order('date');
+      _dailyStats = data.map((json) {
+        return DailyStats(
+          date: json['date'].toString(),
+          logCount: (json['log_count'] as num?)?.toInt() ?? 0,
+          incidentCount: (json['incident_count'] as num?)?.toInt() ?? 0,
+          sosCount: (json['sos_count'] as num?)?.toInt() ?? 0,
+          shiftCount: (json['shift_count'] as num?)?.toInt() ?? 0,
+          swapCount: (json['swap_count'] as num?)?.toInt() ?? 0,
+          approvedSwaps: (json['approved_count'] as num?)?.toInt() ?? 0,
+          declinedSwaps: (json['declined_count'] as num?)?.toInt() ?? 0,
+        );
+      }).toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error fetching reports: $e');
+    }
+  }
+
+  Future<void> _syncTasksToSupabase(String shiftId, List<ShiftTask> tasks) async {
+    try {
+      final tasksJson = tasks.map((t) => {'id': t.id, 'desc': t.desc, 'completed': t.completed}).toList();
+      await _supabase.shifts.update({'tasks': tasksJson}).eq('id', shiftId);
+    } catch (e) {
+      debugPrint('Error syncing tasks: $e');
+    }
+  }
+
   // Helper Methods
   String _getLocalDateStr(int offsetDays) {
     final d = DateTime.now().add(Duration(days: offsetDays));
@@ -663,6 +847,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> resolveSystemIssue(String sysId) async {
+    if (!hasPermission(Permission.resolveIssues)) return;
     final index = _buildingSystems.indexWhere((s) => s.id == sysId);
     if (index == -1 || _buildingSystems[index].status == BuildingSystemStatus.operational) return;
     
@@ -696,20 +881,24 @@ class AppController extends ChangeNotifier {
   }
 
   void activateSos() {
+    if (!hasPermission(Permission.triggerSos)) return;
     submitNewLog(
       'EMERGENCY SOS TRIGGERED',
       'System-wide alert broadcasted to available units.',
       LogEntryType.incident,
       overrideStatus: LogEntryStatus.active,
     );
+    _insertAuditEntry('sos_trigger');
   }
 
   Future<void> resolveSos() async {
+    if (!hasPermission(Permission.triggerSos)) return;
     try {
       await _supabase.conciergeLogs
           .update({'status': LogEntryStatus.completed.displayName})
           .eq('title', 'EMERGENCY SOS TRIGGERED')
           .neq('status', LogEntryStatus.completed.displayName);
+      _insertAuditEntry('sos_resolve');
     } catch (e) {
       debugPrint('Error resolving SOS: $e');
     }
@@ -737,6 +926,7 @@ class AppController extends ChangeNotifier {
     DateTime? customDateTime,
     LogEntryStatus? overrideStatus,
   }) async {
+    if (!hasPermission(Permission.createLogs)) return;
     if (title.trim().isEmpty) return;
     if (_currentUserId == null) return;
 
@@ -756,7 +946,7 @@ class AppController extends ChangeNotifier {
       'subtitle': subtitle.trim().isEmpty ? 'No additional details provided' : subtitle.trim(),
       'type': type.displayName,
       'status': calculatedStatus.displayName,
-      'created_at': createdAt.toIso8601String(),
+      'timestamp': createdAt.toIso8601String(),
     };
 
     try {
@@ -856,17 +1046,20 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleProtocolFavorite(String id) {
+  Future<void> toggleProtocolFavorite(String id) async {
     final index = _safetyProtocols.indexWhere((p) => p.id == id);
     if (index != -1) {
+      final newValue = !_safetyProtocols[index].isFavorite;
       _safetyProtocols[index] = _safetyProtocols[index].copyWith(
-        isFavorite: !_safetyProtocols[index].isFavorite,
+        isFavorite: newValue,
       );
       notifyListeners();
+      await _supabase.safetyProtocols.update({'is_favorite': newValue}).eq('id', id);
     }
   }
 
   void addTask(String shiftId, String taskDesc) {
+    if (!hasPermission(Permission.manageTasks)) return;
     if (taskDesc.trim().isEmpty) return;
     final index = _upcomingShifts.indexWhere((s) => s.id == shiftId);
     if (index != -1) {
@@ -877,19 +1070,23 @@ class AppController extends ChangeNotifier {
       ));
       _upcomingShifts[index] = _upcomingShifts[index].copyWith(tasks: tasks);
       notifyListeners();
+      _syncTasksToSupabase(shiftId, tasks);
     }
   }
 
   void removeTask(String shiftId, String taskId) {
+    if (!hasPermission(Permission.manageTasks)) return;
     final index = _upcomingShifts.indexWhere((s) => s.id == shiftId);
     if (index != -1) {
       final tasks = (_upcomingShifts[index].tasks ?? []).where((t) => t.id != taskId).toList();
       _upcomingShifts[index] = _upcomingShifts[index].copyWith(tasks: tasks);
       notifyListeners();
+      _syncTasksToSupabase(shiftId, tasks);
     }
   }
 
   void toggleTaskCompletion(String shiftId, String taskId) {
+    if (!hasPermission(Permission.manageTasks)) return;
     final shiftIndex = _upcomingShifts.indexWhere((s) => s.id == shiftId);
     if (shiftIndex != -1) {
       final tasks = List<ShiftTask>.from(_upcomingShifts[shiftIndex].tasks ?? []);
@@ -898,6 +1095,7 @@ class AppController extends ChangeNotifier {
         tasks[taskIndex] = tasks[taskIndex].copyWith(completed: !tasks[taskIndex].completed);
         _upcomingShifts[shiftIndex] = _upcomingShifts[shiftIndex].copyWith(tasks: tasks);
         notifyListeners();
+        _syncTasksToSupabase(shiftId, tasks);
       }
     }
   }
@@ -933,6 +1131,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> submitSwapRequest() async {
+    if (!hasPermission(Permission.requestSwaps)) return;
     if (_activeSwapModalShiftId == null || _selectedColleagueIdForSwap == null || _currentUserId == null) return;
 
     try {
@@ -952,6 +1151,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> respondToSwap(String requestId, SwapRequestStatus response) async {
+    if (!hasPermission(Permission.approveSwaps)) return;
     try {
       if (response == SwapRequestStatus.approved) {
         final swapReq = await _supabase.swapRequests.select('shift_id').eq('id', requestId).single();
@@ -979,9 +1179,168 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  void openNotificationPanel() {
+    _isNotificationPanelOpen = true;
+    notifyListeners();
+  }
+
+  void closeNotificationPanel() {
+    _isNotificationPanelOpen = false;
+    notifyListeners();
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    final index = _notifications.indexWhere((n) => n.id == id);
+    if (index != -1 && !_notifications[index].isRead) {
+      _notifications[index] = _notifications[index].copyWith(isRead: true);
+      notifyListeners();
+      await _supabase.notifications.update({'is_read': true}).eq('id', id);
+    }
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    final unreadIds = _notifications.where((n) => !n.isRead).map((n) => n.id).toList();
+    if (unreadIds.isEmpty) return;
+    _notifications = _notifications.map((n) => n.copyWith(isRead: true)).toList();
+    notifyListeners();
+    for (final id in unreadIds) {
+      await _supabase.notifications.update({'is_read': true}).eq('id', id);
+    }
+  }
+
+  // Admin Panel State
+  bool _isAdminPanelOpen = false;
+  bool get isAdminPanelOpen => _isAdminPanelOpen;
+
+  void openAdminPanel() {
+    _isAdminPanelOpen = true;
+    notifyListeners();
+  }
+
+  void closeAdminPanel() {
+    _isAdminPanelOpen = false;
+    notifyListeners();
+  }
+
+  Future<void> updateUserRole(String userId, UserRole newRole) async {
+    if (!hasPermission(Permission.manageUsers)) return;
+    try {
+      // Get old role for audit
+      final colleague = _colleagues.firstWhere((c) => c.id == userId, orElse: () => _colleagues.first);
+      final oldRole = colleague.role ?? 'Unknown';
+
+      await _supabase.profiles.update({'role': newRole.displayName}).eq('id', userId);
+      _insertAuditEntry('role_change', targetType: 'profile', targetId: userId,
+        metadata: {'old_role': oldRole, 'new_role': newRole.displayName, 'user_name': colleague.name});
+      await _fetchColleagues();
+    } catch (e) {
+      debugPrint('Error updating user role: $e');
+    }
+  }
+
+  void openCreateShift() {
+    _isCreateShiftOpen = true;
+    notifyListeners();
+  }
+
+  void closeCreateShift() {
+    _isCreateShiftOpen = false;
+    notifyListeners();
+  }
+
+  void openAuditLog() {
+    _isAuditLogOpen = true;
+    notifyListeners();
+  }
+
+  void closeAuditLog() {
+    _isAuditLogOpen = false;
+    notifyListeners();
+  }
+
+  void setReportsPeriod(String period) {
+    _reportsPeriod = period;
+    _fetchReports();
+    notifyListeners();
+  }
+
+  Future<void> createShift({
+    required String role,
+    required String location,
+    required DateTime startTime,
+    required DateTime endTime,
+    String colorName = 'indigo',
+    String? colleagueId,
+  }) async {
+    if (!hasPermission(Permission.createShifts)) return;
+    try {
+      final data = <String, dynamic>{
+        'role': role,
+        'location': location,
+        'start_time': startTime.toIso8601String(),
+        'end_time': endTime.toIso8601String(),
+        'color_name': colorName,
+      };
+      if (colleagueId != null) data['colleague_id'] = colleagueId;
+      await _supabase.shifts.insert(data);
+    } catch (e) {
+      debugPrint('Error creating shift: $e');
+    }
+  }
+
+  Future<void> deleteShift(String shiftId) async {
+    if (!hasPermission(Permission.createShifts)) return;
+    try {
+      await _supabase.shifts.delete().eq('id', shiftId);
+    } catch (e) {
+      debugPrint('Error deleting shift: $e');
+    }
+  }
+
+  Future<void> updateShift(String shiftId, {
+    String? role,
+    String? location,
+    DateTime? startTime,
+    DateTime? endTime,
+    String? colorName,
+    String? colleagueId,
+  }) async {
+    if (!hasPermission(Permission.createShifts)) return;
+    try {
+      final data = <String, dynamic>{};
+      if (role != null) data['role'] = role;
+      if (location != null) data['location'] = location;
+      if (startTime != null) data['start_time'] = startTime.toIso8601String();
+      if (endTime != null) data['end_time'] = endTime.toIso8601String();
+      if (colorName != null) data['color_name'] = colorName;
+      if (colleagueId != null) data['colleague_id'] = colleagueId;
+      if (data.isNotEmpty) {
+        await _supabase.shifts.update(data).eq('id', shiftId);
+      }
+    } catch (e) {
+      debugPrint('Error updating shift: $e');
+    }
+  }
+
   void setSafetyTab(SafetyTab tab) {
     _safetyTab = tab;
     notifyListeners();
+  }
+
+  Future<void> _insertAuditEntry(String action, {String? targetType, String? targetId, Map<String, dynamic>? metadata}) async {
+    if (_currentUserId == null) return;
+    try {
+      final data = <String, dynamic>{
+        'actor_id': _currentUserId,
+        'action': action,
+      };
+      if (targetType != null) data['target_type'] = targetType;
+      if (targetId != null) data['target_id'] = targetId;
+      if (metadata != null) data['metadata'] = metadata;
+      await _supabase.auditLog.insert(data);
+    } catch (e) {
+      debugPrint('Error inserting audit entry: $e');
+    }
   }
 
   @override

@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class SupabaseService {
   final SupabaseClient _client = Supabase.instance.client;
 
+  SupabaseClient get client => _client;
+
   // Authentication
   User? get currentUser => _client.auth.currentUser;
   
@@ -47,6 +49,10 @@ class SupabaseService {
   SupabaseQueryBuilder get conciergeLogs => _client.from('concierge_logs');
   SupabaseQueryBuilder get swapRequests => _client.from('swap_requests');
   SupabaseQueryBuilder get buildingSystems => _client.from('building_systems');
+  SupabaseQueryBuilder get safetyProtocols => _client.from('safety_protocols');
+  SupabaseQueryBuilder get cameraFeeds => _client.from('camera_feeds');
+  SupabaseQueryBuilder get notifications => _client.from('notifications');
+  SupabaseQueryBuilder get auditLog => _client.from('audit_log');
 
   // Realtime
   RealtimeChannel subscribeToTable(String table, void Function(PostgresChangePayload) callback) {

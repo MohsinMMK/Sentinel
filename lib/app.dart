@@ -16,6 +16,11 @@ import 'widgets/settings_modal.dart';
 import 'widgets/add_log_modal.dart';
 import 'widgets/shift_details_modal.dart';
 import 'widgets/swap_modal.dart';
+import 'widgets/notifications_modal.dart';
+import 'widgets/admin_panel_modal.dart';
+import 'widgets/create_shift_modal.dart';
+import 'widgets/audit_log_modal.dart';
+import 'screens/reports_screen.dart';
 
 class SentinelApp extends StatelessWidget {
   final AppController controller;
@@ -205,6 +210,14 @@ class _MainScreen extends StatelessWidget {
               ShiftDetailsModal(controller: controller),
             if (controller.activeSwapModalShiftId case final String _)
               SwapModal(controller: controller),
+            if (controller.isNotificationPanelOpen)
+              NotificationsModal(controller: controller),
+            if (controller.isAdminPanelOpen)
+              AdminPanelModal(controller: controller),
+            if (controller.isCreateShiftOpen)
+              CreateShiftModal(controller: controller),
+            if (controller.isAuditLogOpen)
+              AuditLogModal(controller: controller),
           ],
         ),
       ),
@@ -217,6 +230,7 @@ class _MainScreen extends StatelessWidget {
       ViewType.shifts => ShiftsScreen(controller: controller),
       ViewType.concierge => ConciergeScreen(controller: controller),
       ViewType.safety => SafetyScreen(controller: controller),
+      ViewType.reports => ReportsScreen(controller: controller),
     };
   }
 }
