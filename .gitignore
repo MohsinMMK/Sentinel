@@ -24,3 +24,26 @@ coverage
 *.njsproj
 *.sln
 *.sw?
+
+# Flutter/Dart/Pub
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+*.DS_Store
+
+# Android/iOS/Web specifics
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Coverage
+coverage/
+
+# Misc
+*.old
+*.bak
+*.tmp
