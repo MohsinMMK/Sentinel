@@ -1,6 +1,10 @@
+export 'audit_entry.dart';
 export 'building_system.dart';
 export 'camera_feed.dart';
 export 'colleague.dart';
+export 'daily_stats.dart';
 export 'log_entry.dart';
 export 'protocol.dart';
+export 'notification.dart';
 export 'shift.dart';
+export 'user_role.dart';

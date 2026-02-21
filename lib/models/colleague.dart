@@ -7,6 +7,10 @@ class Colleague {
   final String initials;
   final Color backgroundColor;
   final Color textColor;
+  final String? avatarUrl;
+  final String availabilityStatus; // 'available', 'on_shift', 'off_duty', 'unavailable'
+  final String? contactNumber;
+  final String role;
 
   Colleague({
     required this.id,
@@ -14,7 +18,35 @@ class Colleague {
     required this.initials,
     required this.backgroundColor,
     required this.textColor,
+    this.avatarUrl,
+    this.availabilityStatus = 'available',
+    this.contactNumber,
+    this.role = 'Guard',
   });
+
+  Colleague copyWith({
+    String? id,
+    String? name,
+    String? initials,
+    Color? backgroundColor,
+    Color? textColor,
+    String? avatarUrl,
+    String? availabilityStatus,
+    String? contactNumber,
+    String? role,
+  }) {
+    return Colleague(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      initials: initials ?? this.initials,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      textColor: textColor ?? this.textColor,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      availabilityStatus: availabilityStatus ?? this.availabilityStatus,
+      contactNumber: contactNumber ?? this.contactNumber,
+      role: role ?? this.role,
+    );
+  }
 }
 
 class SwapRequest {
