@@ -11,11 +11,7 @@ enum BuildingSystemIconType {
   fire,
 }
 
-class BuildingSystem {
-  final String id;
-  final String name;
-  final BuildingSystemStatus status;
-  final BuildingSystemIconType iconType;
+final class BuildingSystem {
 
   BuildingSystem({
     required this.id,
@@ -23,18 +19,20 @@ class BuildingSystem {
     required this.status,
     required this.iconType,
   });
+  final String id;
+  final String name;
+  final BuildingSystemStatus status;
+  final BuildingSystemIconType iconType;
 
   BuildingSystem copyWith({
     String? id,
     String? name,
     BuildingSystemStatus? status,
     BuildingSystemIconType? iconType,
-  }) {
-    return BuildingSystem(
+  }) => BuildingSystem(
       id: id ?? this.id,
       name: name ?? this.name,
       status: status ?? this.status,
       iconType: iconType ?? this.iconType,
     );
-  }
 }

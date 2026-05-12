@@ -1,13 +1,12 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../controllers/app_controller.dart';
-import '../models/models.dart';
 import 'glass_card.dart';
 
 class SwapModal extends StatelessWidget {
-  final AppController controller;
 
   const SwapModal({super.key, required this.controller});
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -20,16 +19,16 @@ class SwapModal extends StatelessWidget {
     final selectedColleagueId = controller.selectedColleagueIdForSwap;
     
     return GestureDetector(
-      onTap: () => controller.closeSwapModal(),
-      child: Container(
-        color: colorScheme.scrim.withOpacity(0.5),
+      onTap: controller.closeSwapModal,
+      child: ColoredBox(
+        color: colorScheme.scrim.withValues(alpha: 0.5),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Center(
             child: GestureDetector(
               onTap: () {}, // Prevent tap from closing
               child: GlassCard(
-                backgroundColor: colorScheme.surfaceContainerHighest.withOpacity(0.95),
+                backgroundColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.95),
                 padding: const EdgeInsets.all(28),
                 margin: const EdgeInsets.all(24),
                 borderRadius: 32,
@@ -73,12 +72,12 @@ class SwapModal extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: isSelected
                                   ? colorScheme.primaryContainer
-                                  : colorScheme.surfaceContainerHighest.withOpacity(0.4),
+                                  : colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
                                   color: isSelected
-                                    ? colorScheme.primary.withOpacity(0.5)
-                                    : colorScheme.outline.withOpacity(0.3),
+                                    ? colorScheme.primary.withValues(alpha: 0.5)
+                                    : colorScheme.outline.withValues(alpha: 0.3),
                                 ),
                               ),
                               child: Row(
@@ -131,7 +130,7 @@ class SwapModal extends StatelessWidget {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: selectedColleagueId != null 
-                          ? () => controller.submitSwapRequest() 
+                          ? controller.submitSwapRequest 
                           : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: selectedColleagueId != null 
@@ -145,7 +144,7 @@ class SwapModal extends StatelessWidget {
                             borderRadius: BorderRadius.circular(24),
                           ),
                           elevation: selectedColleagueId != null ? 8 : 0,
-                          shadowColor: colorScheme.primary.withOpacity(0.3),
+                          shadowColor: colorScheme.primary.withValues(alpha: 0.3),
                         ),
                         child: const Text(
                           'Send Request',
@@ -160,7 +159,7 @@ class SwapModal extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: TextButton(
-                        onPressed: () => controller.closeSwapModal(),
+                        onPressed: controller.closeSwapModal,
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(

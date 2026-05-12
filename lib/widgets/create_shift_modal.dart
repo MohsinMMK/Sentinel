@@ -2,13 +2,12 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../controllers/app_controller.dart';
-import '../models/models.dart';
 import 'glass_card.dart';
 
 class CreateShiftModal extends StatefulWidget {
-  final AppController controller;
 
   const CreateShiftModal({super.key, required this.controller});
+  final AppController controller;
 
   @override
   State<CreateShiftModal> createState() => _CreateShiftModalState();
@@ -23,8 +22,7 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
   String? _selectedColleagueId;
   String _selectedColor = 'indigo';
 
-  Color _getColor(String? colorName, ColorScheme colorScheme) {
-    return switch (colorName) {
+  Color _getColor(String? colorName, ColorScheme colorScheme) => switch (colorName) {
       'indigo' => colorScheme.primary,
       'emerald' => const Color(0xFF10B981),
       'amber' => const Color(0xFFF59E0B),
@@ -32,7 +30,6 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
       'purple' => colorScheme.secondary,
       _ => colorScheme.outline,
     };
-  }
 
   Future<void> _pickDate(BuildContext context) async {
     final date = await showDatePicker(
@@ -62,7 +59,9 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
 
   void _submit() {
     if (_roleController.text.isEmpty || _locationController.text.isEmpty ||
-        _selectedDate == null || _startTime == null || _endTime == null) return;
+        _selectedDate == null || _startTime == null || _endTime == null) {
+      return;
+    }
 
     final startTime = DateTime(
       _selectedDate!.year, _selectedDate!.month, _selectedDate!.day,
@@ -98,8 +97,8 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
 
     return GestureDetector(
       onTap: () => widget.controller.closeCreateShift(),
-      child: Container(
-        color: colorScheme.scrim.withOpacity(0.5),
+      child: ColoredBox(
+        color: colorScheme.scrim.withValues(alpha: 0.5),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Column(
@@ -109,8 +108,8 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
                 onTap: () {},
                 child: GlassCard(
                   backgroundColor: theme.brightness == Brightness.dark
-                      ? colorScheme.surfaceContainerHighest.withOpacity(0.95)
-                      : colorScheme.surface.withOpacity(0.95),
+                      ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.95)
+                      : colorScheme.surface.withValues(alpha: 0.95),
                   padding: const EdgeInsets.all(24),
                   borderRadius: 32,
                   margin: const EdgeInsets.all(16),
@@ -128,7 +127,7 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
                               width: 40,
                               height: 6,
                               decoration: BoxDecoration(
-                                color: colorScheme.outline.withOpacity(0.5),
+                                color: colorScheme.outline.withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
@@ -208,9 +207,9 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
-                              color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: colorScheme.outline.withOpacity(0.3)),
+                              border: Border.all(color: colorScheme.outline.withValues(alpha: 0.3)),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String?>(
@@ -220,15 +219,12 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
                                 dropdownColor: colorScheme.surfaceContainerHighest,
                                 items: [
                                   DropdownMenuItem<String?>(
-                                    value: null,
                                     child: Text('Unassigned', style: TextStyle(color: colorScheme.onSurfaceVariant)),
                                   ),
-                                  ...widget.controller.colleagues.map((c) {
-                                    return DropdownMenuItem<String?>(
+                                  ...widget.controller.colleagues.map((c) => DropdownMenuItem<String?>(
                                       value: c.id,
                                       child: Text(c.name),
-                                    );
-                                  }),
+                                    )),
                                 ],
                                 onChanged: (v) => setState(() => _selectedColleagueId = v),
                               ),
@@ -239,9 +235,9 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: colorScheme.outline.withOpacity(0.3)),
+                              border: Border.all(color: colorScheme.outline.withValues(alpha: 0.3)),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -272,7 +268,7 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
                                             width: 3,
                                           ),
                                           boxShadow: isSelected
-                                              ? [BoxShadow(color: _getColor(c, colorScheme).withOpacity(0.4), blurRadius: 8)]
+                                              ? [BoxShadow(color: _getColor(c, colorScheme).withValues(alpha: 0.4), blurRadius: 8)]
                                               : null,
                                         ),
                                       ),
@@ -307,8 +303,7 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
     );
   }
 
-  Widget _buildTextField(String label, String hint, TextEditingController ctrl, ColorScheme colorScheme, ThemeData theme) {
-    return Column(
+  Widget _buildTextField(String label, String hint, TextEditingController ctrl, ColorScheme colorScheme, ThemeData theme) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -321,11 +316,11 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
+        DecoratedBox(
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: colorScheme.outline.withOpacity(0.3)),
+            border: Border.all(color: colorScheme.outline.withValues(alpha: 0.3)),
           ),
           child: TextField(
             controller: ctrl,
@@ -340,10 +335,8 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
         ),
       ],
     );
-  }
 
-  Widget _buildPickerRow(String label, String value, IconData icon, VoidCallback onTap, ColorScheme colorScheme, ThemeData theme) {
-    return Column(
+  Widget _buildPickerRow(String label, String value, IconData icon, VoidCallback onTap, ColorScheme colorScheme, ThemeData theme) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -361,9 +354,9 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colorScheme.outline.withOpacity(0.3)),
+              border: Border.all(color: colorScheme.outline.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -382,5 +375,4 @@ class _CreateShiftModalState extends State<CreateShiftModal> {
         ),
       ],
     );
-  }
 }

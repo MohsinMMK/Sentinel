@@ -2,13 +2,12 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../controllers/app_controller.dart';
-import '../models/audit_entry.dart';
 import 'glass_card.dart';
 
 class AuditLogModal extends StatelessWidget {
-  final AppController controller;
 
   const AuditLogModal({super.key, required this.controller});
+  final AppController controller;
 
   Color _actionColor(String action) {
     switch (action) {
@@ -63,9 +62,9 @@ class AuditLogModal extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return GestureDetector(
-      onTap: () => controller.closeAuditLog(),
-      child: Container(
-        color: colorScheme.scrim.withOpacity(0.5),
+      onTap: controller.closeAuditLog,
+      child: ColoredBox(
+        color: colorScheme.scrim.withValues(alpha: 0.5),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Column(
@@ -75,8 +74,8 @@ class AuditLogModal extends StatelessWidget {
                 onTap: () {},
                 child: GlassCard(
                   backgroundColor: theme.brightness == Brightness.dark
-                      ? colorScheme.surfaceContainerHighest.withOpacity(0.95)
-                      : colorScheme.surface.withOpacity(0.95),
+                      ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.95)
+                      : colorScheme.surface.withValues(alpha: 0.95),
                   padding: const EdgeInsets.all(24),
                   borderRadius: 32,
                   margin: const EdgeInsets.all(16),
@@ -93,7 +92,7 @@ class AuditLogModal extends StatelessWidget {
                             width: 40,
                             height: 6,
                             decoration: BoxDecoration(
-                              color: colorScheme.outline.withOpacity(0.5),
+                              color: colorScheme.outline.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
@@ -143,7 +142,7 @@ class AuditLogModal extends StatelessWidget {
                                       margin: const EdgeInsets.only(bottom: 8),
                                       padding: const EdgeInsets.all(14),
                                       decoration: BoxDecoration(
-                                        color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                                        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                                         borderRadius: BorderRadius.circular(16),
                                       ),
                                       child: Row(
@@ -152,7 +151,7 @@ class AuditLogModal extends StatelessWidget {
                                             width: 40,
                                             height: 40,
                                             decoration: BoxDecoration(
-                                              color: color.withOpacity(0.15),
+                                              color: color.withValues(alpha: 0.15),
                                               shape: BoxShape.circle,
                                             ),
                                             child: Icon(
@@ -199,7 +198,7 @@ class AuditLogModal extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton(
-                            onPressed: () => controller.closeAuditLog(),
+                            onPressed: controller.closeAuditLog,
                             child: const Text(
                               'Done',
                               style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),

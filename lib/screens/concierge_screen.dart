@@ -8,38 +8,33 @@ import '../widgets/glass_card.dart';
 /// 
 /// Features searchable logs with filtering and status management.
 class ConciergeScreen extends StatelessWidget {
-  final AppController controller;
 
   const ConciergeScreen({super.key, required this.controller});
+  final AppController controller;
 
-  Color _getLogTypeColor(LogEntryType type, ColorScheme colorScheme) {
-    return switch (type) {
+  Color _getLogTypeColor(LogEntryType type, ColorScheme colorScheme) => switch (type) {
       LogEntryType.package => Colors.blue,
       LogEntryType.visitor => Colors.amber,
       LogEntryType.maintenance => Colors.teal,
       LogEntryType.incident => const Color(0xFFE11D48),
       LogEntryType.request => Colors.purple,
     };
-  }
 
   Color _getLogTypeContainerColor(LogEntryType type, ColorScheme colorScheme, bool isDark) {
     final color = _getLogTypeColor(type, colorScheme);
-    return color.withOpacity(isDark ? 0.2 : 0.1);
+    return color.withValues(alpha: isDark ? 0.2 : 0.1);
   }
 
-  IconData _getLogTypeIcon(LogEntryType type) {
-    return switch (type) {
+  IconData _getLogTypeIcon(LogEntryType type) => switch (type) {
       LogEntryType.package => Icons.inventory_2_outlined,
       LogEntryType.visitor => Icons.people_outline,
       LogEntryType.maintenance => Icons.build_outlined,
       LogEntryType.incident => Icons.warning_amber_outlined,
       LogEntryType.request => Icons.help_outline,
     };
-  }
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
+  Widget build(BuildContext context) => ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         final theme = Theme.of(context);
@@ -132,7 +127,7 @@ class ConciergeScreen extends StatelessWidget {
                         side: BorderSide(
                           color: isSelected 
                             ? colorScheme.primary 
-                            : colorScheme.outline.withOpacity(0.2),
+                            : colorScheme.outline.withValues(alpha: 0.2),
                         ),
                         label: Text(
                           type[0].toUpperCase() + type.substring(1),
@@ -249,7 +244,7 @@ class ConciergeScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(2),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: colorScheme.error.withOpacity(0.5),
+                                        color: colorScheme.error.withValues(alpha: 0.5),
                                         blurRadius: 8,
                                       ),
                                     ],
@@ -316,7 +311,7 @@ class ConciergeScreen extends StatelessWidget {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF10B981).withOpacity(0.2),
+                                          color: const Color(0xFF10B981).withValues(alpha: 0.2),
                                           borderRadius: BorderRadius.circular(20),
                                         ),
                                         child: Row(
@@ -372,7 +367,6 @@ class ConciergeScreen extends StatelessWidget {
         );
       },
     );
-  }
 
   Future<void> _selectDate(BuildContext context, bool isStart) async {
     final picked = await showDatePicker(
@@ -392,15 +386,15 @@ class ConciergeScreen extends StatelessWidget {
 }
 
 class _FilterDropdown extends StatelessWidget {
-  final String value;
-  final List<String> items;
-  final ValueChanged<String> onChanged;
 
   const _FilterDropdown({
     required this.value,
     required this.items,
     required this.onChanged,
   });
+  final String value;
+  final List<String> items;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -413,7 +407,7 @@ class _FilterDropdown extends StatelessWidget {
         color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: colorScheme.outline.withOpacity(0.2),
+          color: colorScheme.outline.withValues(alpha: 0.2),
         ),
       ),
       child: DropdownButtonHideUnderline(
@@ -430,15 +424,13 @@ class _FilterDropdown extends StatelessWidget {
             size: 18,
             color: colorScheme.onSurfaceVariant,
           ),
-          items: items.map((item) {
-            return DropdownMenuItem(
+          items: items.map((item) => DropdownMenuItem(
               value: item,
               child: Text(
                 item[0].toUpperCase() + item.substring(1),
                 style: const TextStyle(fontSize: 12),
               ),
-            );
-          }).toList(),
+            )).toList(),
           onChanged: (value) {
             if (value != null) onChanged(value);
           },
@@ -449,13 +441,13 @@ class _FilterDropdown extends StatelessWidget {
 }
 
 class _DateInput extends StatelessWidget {
-  final String label;
-  final String value;
 
   const _DateInput({
     required this.label,
     required this.value,
   });
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
@@ -468,7 +460,7 @@ class _DateInput extends StatelessWidget {
         color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: colorScheme.outline.withOpacity(0.2),
+          color: colorScheme.outline.withValues(alpha: 0.2),
         ),
       ),
       child: Column(

@@ -7,9 +7,9 @@ import 'glass_card.dart';
 /// 
 /// Uses FilledButton and modern Material 3 alert patterns.
 class SosDialog extends StatelessWidget {
-  final AppController controller;
 
   const SosDialog({super.key, required this.controller});
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -17,9 +17,9 @@ class SosDialog extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     
     return GestureDetector(
-      onTap: () => controller.cancelSosConfirmation(),
-      child: Container(
-        color: colorScheme.scrim.withOpacity(0.6),
+      onTap: controller.cancelSosConfirmation,
+      child: ColoredBox(
+        color: colorScheme.scrim.withValues(alpha: 0.6),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Center(
@@ -27,8 +27,8 @@ class SosDialog extends StatelessWidget {
               onTap: () {}, // Prevent tap from closing
               child: GlassCard(
                 backgroundColor: theme.brightness == Brightness.dark 
-                  ? colorScheme.surfaceContainerHighest.withOpacity(0.95) 
-                  : colorScheme.surface.withOpacity(0.95),
+                  ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.95) 
+                  : colorScheme.surface.withValues(alpha: 0.95),
                 padding: const EdgeInsets.all(32),
                 margin: const EdgeInsets.all(24),
                 borderRadius: 32,
@@ -69,7 +69,7 @@ class SosDialog extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
-                        onPressed: () => controller.activateSos(),
+                        onPressed: controller.activateSos,
                         style: FilledButton.styleFrom(
                           backgroundColor: colorScheme.error,
                           foregroundColor: colorScheme.onError,
@@ -88,7 +88,7 @@ class SosDialog extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: TextButton(
-                        onPressed: () => controller.cancelSosConfirmation(),
+                        onPressed: controller.cancelSosConfirmation,
                         child: Text(
                           'Cancel',
                           style: TextStyle(

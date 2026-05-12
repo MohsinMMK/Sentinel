@@ -1,43 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'controllers/app_controller.dart';
-import 'screens/login_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/shifts_screen.dart';
 import 'screens/concierge_screen.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/reports_screen.dart';
 import 'screens/safety_screen.dart';
-import 'widgets/status_bar.dart';
+import 'screens/shifts_screen.dart';
+import 'widgets/add_log_modal.dart';
+import 'widgets/admin_panel_modal.dart';
 import 'widgets/app_header.dart';
+import 'widgets/audit_log_modal.dart';
 import 'widgets/bottom_nav.dart';
+import 'widgets/create_shift_modal.dart';
+import 'widgets/notifications_modal.dart';
+import 'widgets/settings_modal.dart';
+import 'widgets/shift_details_modal.dart';
 import 'widgets/sos_button.dart';
 import 'widgets/sos_dialog.dart';
-import 'widgets/settings_modal.dart';
-import 'widgets/add_log_modal.dart';
-import 'widgets/shift_details_modal.dart';
+import 'widgets/status_bar.dart';
 import 'widgets/swap_modal.dart';
-import 'widgets/notifications_modal.dart';
-import 'widgets/admin_panel_modal.dart';
-import 'widgets/create_shift_modal.dart';
-import 'widgets/audit_log_modal.dart';
-import 'screens/reports_screen.dart';
 
 class SentinelApp extends StatelessWidget {
-  final AppController controller;
 
   const SentinelApp({super.key, required this.controller});
+  final AppController controller;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        return MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+      valueListenable: controller.isDarkModeNotifier,
+      builder: (context, isDark, _) => MaterialApp(
           title: 'Sentinel',
           debugShowCheckedModeBanner: false,
           theme: _buildLightTheme(),
           darkTheme: _buildDarkTheme(),
-          themeMode: controller.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
           home: StreamBuilder<AuthState>(
             stream: Supabase.instance.client.auth.onAuthStateChange,
             builder: (context, snapshot) {
@@ -52,18 +51,16 @@ class SentinelApp extends StatelessWidget {
                 controller.initializeForUser(session.user.id);
                 return _MainScreen(controller: controller);
               }
+              controller.resetForLogout();
               return const LoginScreen();
             },
           ),
-        );
-      },
+        ),
     );
-  }
 
   ThemeData _buildLightTheme() {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF6366F1),
-      brightness: Brightness.light,
       surface: const Color(0xFFf8fafc),
     );
 
@@ -167,16 +164,16 @@ class SentinelApp extends StatelessWidget {
 }
 
 class _MainScreen extends StatelessWidget {
-  final AppController controller;
 
   const _MainScreen({required this.controller});
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Scaffold(
-      body: Container(
+      body: DecoratedBox(
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF141218) : const Color(0xFFf8fafc),
         ),
@@ -186,51 +183,67 @@ class _MainScreen extends StatelessWidget {
             Column(
               children: [
                 // Status Bar
-                StatusBar(controller: controller),
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => StatusBar(controller: controller),
+                ),
                 // Header
-                AppHeader(controller: controller),
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => AppHeader(controller: controller),
+                ),
                 // Content Area
                 Expanded(
-                  child: _buildCurrentView(),
+                  child: ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) => _buildCurrentView(),
+                  ),
                 ),
                 // Bottom Navigation
-                BottomNav(controller: controller),
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => BottomNav(controller: controller),
+                ),
               ],
             ),
-            // SOS Button
-            SosButton(controller: controller),
-            // Modals and Overlays
-            if (controller.sosState == SosState.confirming)
-              SosDialog(controller: controller),
-            if (controller.isSettingsOpen)
-              SettingsModal(controller: controller),
-            if (controller.isAddLogOpen)
-              AddLogModal(controller: controller),
-            if (controller.selectedShiftId case final String _)
-              ShiftDetailsModal(controller: controller),
-            if (controller.activeSwapModalShiftId case final String _)
-              SwapModal(controller: controller),
-            if (controller.isNotificationPanelOpen)
-              NotificationsModal(controller: controller),
-            if (controller.isAdminPanelOpen)
-              AdminPanelModal(controller: controller),
-            if (controller.isCreateShiftOpen)
-              CreateShiftModal(controller: controller),
-            if (controller.isAuditLogOpen)
-              AuditLogModal(controller: controller),
+            // SOS Button + Modals
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => Stack(
+                children: [
+                  SosButton(controller: controller),
+                  if (controller.sosState == SosState.confirming)
+                    SosDialog(controller: controller),
+                  if (controller.isSettingsOpen)
+                    SettingsModal(controller: controller),
+                  if (controller.isAddLogOpen)
+                    AddLogModal(controller: controller),
+                  if (controller.selectedShiftId case final String _)
+                    ShiftDetailsModal(controller: controller),
+                  if (controller.activeSwapModalShiftId case final String _)
+                    SwapModal(controller: controller),
+                  if (controller.isNotificationPanelOpen)
+                    NotificationsModal(controller: controller),
+                  if (controller.isAdminPanelOpen)
+                    AdminPanelModal(controller: controller),
+                  if (controller.isCreateShiftOpen)
+                    CreateShiftModal(controller: controller),
+                  if (controller.isAuditLogOpen)
+                    AuditLogModal(controller: controller),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildCurrentView() {
-    return switch (controller.currentView) {
+  Widget _buildCurrentView() => switch (controller.currentView) {
       ViewType.dashboard => DashboardScreen(controller: controller),
       ViewType.shifts => ShiftsScreen(controller: controller),
       ViewType.concierge => ConciergeScreen(controller: controller),
       ViewType.safety => SafetyScreen(controller: controller),
       ViewType.reports => ReportsScreen(controller: controller),
     };
-  }
 }

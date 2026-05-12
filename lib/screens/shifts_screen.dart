@@ -8,12 +8,11 @@ import '../widgets/glass_card.dart';
 /// 
 /// Features calendar ribbon, shift management, and swap requests.
 class ShiftsScreen extends StatelessWidget {
-  final AppController controller;
 
   const ShiftsScreen({super.key, required this.controller});
+  final AppController controller;
 
-  Color _getShiftColor(String? colorName, ColorScheme colorScheme) {
-    return switch (colorName) {
+  Color _getShiftColor(String? colorName, ColorScheme colorScheme) => switch (colorName) {
       'indigo' => colorScheme.primary,
       'emerald' => const Color(0xFF10B981),
       'amber' => const Color(0xFFF59E0B),
@@ -21,11 +20,9 @@ class ShiftsScreen extends StatelessWidget {
       'purple' => const Color(0xFF8B5CF6),
       _ => colorScheme.outline,
     };
-  }
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
+  Widget build(BuildContext context) => ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         final theme = Theme.of(context);
@@ -60,7 +57,7 @@ class ShiftsScreen extends StatelessWidget {
                       ),
                       if (controller.hasPermission(Permission.createShifts))
                         FilledButton.icon(
-                          onPressed: () => controller.openCreateShift(),
+                          onPressed: controller.openCreateShift,
                           icon: const Icon(Icons.add, size: 18),
                           label: const Text('Create'),
                           style: FilledButton.styleFrom(
@@ -134,10 +131,8 @@ class ShiftsScreen extends StatelessWidget {
         );
       },
     );
-  }
 
-  Widget _buildScheduleView(BuildContext context, ColorScheme colorScheme, ThemeData theme) {
-    return Column(
+  Widget _buildScheduleView(BuildContext context, ColorScheme colorScheme, ThemeData theme) => Column(
       children: [
         // Calendar Ribbon
         SizedBox(
@@ -162,25 +157,25 @@ class ShiftsScreen extends StatelessWidget {
                           end: Alignment.bottomCenter,
                           colors: [
                             colorScheme.primary,
-                            colorScheme.primary.withBlue(
-                              (colorScheme.primary.blue * 0.9).toInt()
+                            colorScheme.primary.withValues(
+                              blue: colorScheme.primary.b * 0.9
                             ),
                           ],
                         )
                       : null,
                     color: isSelected 
                       ? null 
-                      : colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                      : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: isSelected ? [
                       BoxShadow(
-                        color: colorScheme.primary.withOpacity(0.4),
+                        color: colorScheme.primary.withValues(alpha: 0.4),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
                     ] : null,
                     border: !isSelected ? Border.all(
-                      color: colorScheme.outline.withOpacity(0.1),
+                      color: colorScheme.outline.withValues(alpha: 0.1),
                     ) : null,
                   ),
                   child: Column(
@@ -191,7 +186,7 @@ class ShiftsScreen extends StatelessWidget {
                         style: theme.textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: isSelected 
-                            ? colorScheme.onPrimary.withOpacity(0.8) 
+                            ? colorScheme.onPrimary.withValues(alpha: 0.8) 
                             : colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -217,7 +212,7 @@ class ShiftsScreen extends StatelessWidget {
                             shape: BoxShape.circle,
                             boxShadow: isSelected ? null : [
                               BoxShadow(
-                                color: colorScheme.primary.withOpacity(0.5),
+                                color: colorScheme.primary.withValues(alpha: 0.5),
                                 blurRadius: 4,
                               ),
                             ],
@@ -286,7 +281,7 @@ class ShiftsScreen extends StatelessWidget {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHighest.withOpacity(0.6),
+                          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(16),
                           border: Border(
                             left: BorderSide(
@@ -294,18 +289,18 @@ class ShiftsScreen extends StatelessWidget {
                               width: 6,
                             ),
                             top: BorderSide(
-                              color: colorScheme.outline.withOpacity(0.1),
+                              color: colorScheme.outline.withValues(alpha: 0.1),
                             ),
                             right: BorderSide(
-                              color: colorScheme.outline.withOpacity(0.1),
+                              color: colorScheme.outline.withValues(alpha: 0.1),
                             ),
                             bottom: BorderSide(
-                              color: colorScheme.outline.withOpacity(0.1),
+                              color: colorScheme.outline.withValues(alpha: 0.1),
                             ),
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: colorScheme.shadow.withOpacity(0.05),
+                              color: colorScheme.shadow.withValues(alpha: 0.05),
                               blurRadius: 8,
                             ),
                           ],
@@ -353,12 +348,12 @@ class ShiftsScreen extends StatelessWidget {
                                     color: colorScheme.onSurface,
                                   ),
                                 ),
-                                if (shift.tasks?.isNotEmpty == true || shift.notes?.isNotEmpty == true)
+                                if ((shift.tasks?.isNotEmpty ?? false) || (shift.notes?.isNotEmpty ?? false))
                                   Container(
                                     margin: const EdgeInsets.only(top: 8),
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                     decoration: BoxDecoration(
-                                      color: colorScheme.primaryContainer.withOpacity(0.5),
+                                      color: colorScheme.primaryContainer.withValues(alpha: 0.5),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
@@ -381,7 +376,6 @@ class ShiftsScreen extends StatelessWidget {
         ),
       ],
     );
-  }
 
   Widget _buildSwapBoardView(BuildContext context, ColorScheme colorScheme, ThemeData theme) {
     final incomingRequests = controller.swapRequests
@@ -548,7 +542,7 @@ class ShiftsScreen extends StatelessWidget {
               ),
             ],
           ),
-          if (req.shift.notes?.isNotEmpty == true && req.status == SwapRequestStatus.pending)
+          if ((req.shift.notes?.isNotEmpty ?? false) && req.status == SwapRequestStatus.pending)
             Container(
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(12),
@@ -587,7 +581,7 @@ class ShiftsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
               decoration: BoxDecoration(
-                color: statusColor.withOpacity(0.2),
+                color: statusColor.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Row(
@@ -625,15 +619,15 @@ class ShiftsScreen extends StatelessWidget {
 }
 
 class _SegmentButton extends StatelessWidget {
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
 
   const _SegmentButton({
     required this.label,
     required this.isActive,
     required this.onTap,
   });
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -651,7 +645,7 @@ class _SegmentButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: isActive ? [
             BoxShadow(
-              color: colorScheme.shadow.withOpacity(theme.brightness == Brightness.dark ? 0.3 : 0.1),
+              color: colorScheme.shadow.withValues(alpha: theme.brightness == Brightness.dark ? 0.3 : 0.1),
               blurRadius: 4,
             ),
           ] : null,
@@ -672,9 +666,9 @@ class _SegmentButton extends StatelessWidget {
 }
 
 class _EmptyRequestsMessage extends StatelessWidget {
-  final String message;
 
   const _EmptyRequestsMessage({required this.message});
+  final String message;
 
   @override
   Widget build(BuildContext context) {

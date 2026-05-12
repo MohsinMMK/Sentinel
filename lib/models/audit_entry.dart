@@ -1,10 +1,4 @@
-class AuditEntry {
-  final String id;
-  final String actorName;
-  final String action;
-  final String? targetType;
-  final Map<String, dynamic> metadata;
-  final DateTime createdAt;
+final class AuditEntry {
 
   AuditEntry({
     required this.id,
@@ -14,32 +8,27 @@ class AuditEntry {
     this.metadata = const {},
     required this.createdAt,
   });
+  final String id;
+  final String actorName;
+  final String action;
+  final String? targetType;
+  final Map<String, dynamic> metadata;
+  final DateTime createdAt;
 
-  String get actionDescription {
-    switch (action) {
-      case 'role_change':
+  String get actionDescription => switch (action) {
+      'role_change' => () {
         final oldRole = metadata['old_role'] ?? '?';
         final newRole = metadata['new_role'] ?? '?';
         final userName = metadata['user_name'] ?? 'User';
-        return 'Changed $userName\'s role from $oldRole to $newRole';
-      case 'sos_trigger':
-        return 'Triggered Emergency SOS';
-      case 'sos_resolve':
-        return 'Resolved Emergency SOS';
-      case 'shift_create':
-        final role = metadata['role'] ?? 'Shift';
-        return 'Created shift: $role';
-      case 'shift_delete':
-        final role = metadata['role'] ?? 'Shift';
-        return 'Deleted shift: $role';
-      case 'swap_approve':
-        return 'Approved a swap request';
-      case 'swap_decline':
-        return 'Declined a swap request';
-      case 'log_create':
-        return 'Created a log entry';
-      default:
-        return action;
-    }
-  }
+        return "Changed $userName's role from $oldRole to $newRole";
+      }(),
+      'sos_trigger' => 'Triggered Emergency SOS',
+      'sos_resolve' => 'Resolved Emergency SOS',
+      'shift_create' => 'Created shift: ${metadata['role'] ?? 'Shift'}',
+      'shift_delete' => 'Deleted shift: ${metadata['role'] ?? 'Shift'}',
+      'swap_approve' => 'Approved a swap request',
+      'swap_decline' => 'Declined a swap request',
+      'log_create' => 'Created a log entry',
+      _ => action,
+    };
 }

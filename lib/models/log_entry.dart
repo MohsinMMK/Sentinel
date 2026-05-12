@@ -12,14 +12,7 @@ enum LogEntryStatus {
   active,
 }
 
-class LogEntry {
-  final String id;
-  final LogEntryType type;
-  final String title;
-  final String subtitle;
-  final String time;
-  final String date;
-  final LogEntryStatus status;
+final class LogEntry {
 
   LogEntry({
     required this.id,
@@ -30,6 +23,13 @@ class LogEntry {
     required this.date,
     this.status = LogEntryStatus.pending,
   });
+  final String id;
+  final LogEntryType type;
+  final String title;
+  final String subtitle;
+  final String time;
+  final String date;
+  final LogEntryStatus status;
 
   LogEntry copyWith({
     String? id,
@@ -39,8 +39,7 @@ class LogEntry {
     String? time,
     String? date,
     LogEntryStatus? status,
-  }) {
-    return LogEntry(
+  }) => LogEntry(
       id: id ?? this.id,
       type: type ?? this.type,
       title: title ?? this.title,
@@ -49,42 +48,27 @@ class LogEntry {
       date: date ?? this.date,
       status: status ?? this.status,
     );
-  }
 }
 
 extension LogEntryTypeExtension on LogEntryType {
-  String get displayName {
-    switch (this) {
-      case LogEntryType.visitor:
-        return 'visitor';
-      case LogEntryType.package:
-        return 'package';
-      case LogEntryType.incident:
-        return 'incident';
-      case LogEntryType.request:
-        return 'request';
-      case LogEntryType.maintenance:
-        return 'maintenance';
-    }
-  }
+  String get displayName => switch (this) {
+    LogEntryType.visitor => 'visitor',
+    LogEntryType.package => 'package',
+    LogEntryType.incident => 'incident',
+    LogEntryType.request => 'request',
+    LogEntryType.maintenance => 'maintenance',
+  };
 
-  static LogEntryType fromString(String value) {
-    return LogEntryType.values.firstWhere(
+  static LogEntryType fromString(String value) => LogEntryType.values.firstWhere(
       (e) => e.displayName == value.toLowerCase(),
       orElse: () => LogEntryType.visitor,
     );
-  }
 }
 
 extension LogEntryStatusExtension on LogEntryStatus {
-  String get displayName {
-    switch (this) {
-      case LogEntryStatus.pending:
-        return 'pending';
-      case LogEntryStatus.completed:
-        return 'completed';
-      case LogEntryStatus.active:
-        return 'active';
-    }
-  }
+  String get displayName => switch (this) {
+    LogEntryStatus.pending => 'pending',
+    LogEntryStatus.completed => 'completed',
+    LogEntryStatus.active => 'active',
+  };
 }

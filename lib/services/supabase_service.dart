@@ -2,20 +2,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseService {
   final SupabaseClient _client = Supabase.instance.client;
+  final List<RealtimeChannel> _channels = [];
 
   SupabaseClient get client => _client;
 
   // Authentication
   User? get currentUser => _client.auth.currentUser;
-  
+
   Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
-  Future<AuthResponse> signInWithEmailPassword(String email, String password) async {
-    return await _client.auth.signInWithPassword(
+  Future<AuthResponse> signInWithEmailPassword(String email, String password) async => _client.auth.signInWithPassword(
       email: email,
       password: password,
     );
-  }
 
   Future<AuthResponse> signUpWithEmailPassword(String email, String password, String name, String role) async {
     final response = await _client.auth.signUp(
@@ -26,8 +25,6 @@ class SupabaseService {
         'role': role,
       },
     );
-    // Profile is created via RLS/triggers or manually after signup depending on setup.
-    // Assuming we insert profile manually for now.
     if (response.user != null) {
       await _client.from('profiles').insert({
         'id': response.user!.id,
@@ -54,11 +51,21 @@ class SupabaseService {
   SupabaseQueryBuilder get notifications => _client.from('notifications');
   SupabaseQueryBuilder get auditLog => _client.from('audit_log');
 
-  // Realtime
+  // Realtime — stores channel refs for cleanup
   RealtimeChannel subscribeToTable(String table, void Function(PostgresChangePayload) callback) {
-    return _client
+    final channel = _client
         .channel('public:$table')
         .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: table, callback: callback)
         .subscribe();
+    _channels.add(channel);
+    return channel;
+  }
+
+  /// Unsubscribe all realtime channels.
+  Future<void> dispose() async {
+    for (final channel in _channels) {
+      await _client.removeChannel(channel);
+    }
+    _channels.clear();
   }
 }

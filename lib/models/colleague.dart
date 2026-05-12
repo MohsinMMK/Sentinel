@@ -1,16 +1,7 @@
 import 'package:flutter/material.dart';
 import 'shift.dart' show Shift;
 
-class Colleague {
-  final String id;
-  final String name;
-  final String initials;
-  final Color backgroundColor;
-  final Color textColor;
-  final String? avatarUrl;
-  final String availabilityStatus; // 'available', 'on_shift', 'off_duty', 'unavailable'
-  final String? contactNumber;
-  final String role;
+final class Colleague {
 
   Colleague({
     required this.id,
@@ -23,6 +14,15 @@ class Colleague {
     this.contactNumber,
     this.role = 'Guard',
   });
+  final String id;
+  final String name;
+  final String initials;
+  final Color backgroundColor;
+  final Color textColor;
+  final String? avatarUrl;
+  final String availabilityStatus; // 'available', 'on_shift', 'off_duty', 'unavailable'
+  final String? contactNumber;
+  final String role;
 
   Colleague copyWith({
     String? id,
@@ -34,8 +34,7 @@ class Colleague {
     String? availabilityStatus,
     String? contactNumber,
     String? role,
-  }) {
-    return Colleague(
+  }) => Colleague(
       id: id ?? this.id,
       name: name ?? this.name,
       initials: initials ?? this.initials,
@@ -46,15 +45,9 @@ class Colleague {
       contactNumber: contactNumber ?? this.contactNumber,
       role: role ?? this.role,
     );
-  }
 }
 
-class SwapRequest {
-  final String id;
-  final SwapRequestType type;
-  final Colleague colleague;
-  final Shift shift;
-  final SwapRequestStatus status;
+final class SwapRequest {
 
   SwapRequest({
     required this.id,
@@ -63,6 +56,11 @@ class SwapRequest {
     required this.shift,
     this.status = SwapRequestStatus.pending,
   });
+  final String id;
+  final SwapRequestType type;
+  final Colleague colleague;
+  final Shift shift;
+  final SwapRequestStatus status;
 
   SwapRequest copyWith({
     String? id,
@@ -70,15 +68,13 @@ class SwapRequest {
     Colleague? colleague,
     Shift? shift,
     SwapRequestStatus? status,
-  }) {
-    return SwapRequest(
+  }) => SwapRequest(
       id: id ?? this.id,
       type: type ?? this.type,
       colleague: colleague ?? this.colleague,
       shift: shift ?? this.shift,
       status: status ?? this.status,
     );
-  }
 }
 
 enum SwapRequestType { incoming, outgoing }
@@ -86,14 +82,9 @@ enum SwapRequestType { incoming, outgoing }
 enum SwapRequestStatus { pending, approved, declined }
 
 extension SwapRequestStatusExtension on SwapRequestStatus {
-  String get displayName {
-    switch (this) {
-      case SwapRequestStatus.pending:
-        return 'Pending';
-      case SwapRequestStatus.approved:
-        return 'Approved';
-      case SwapRequestStatus.declined:
-        return 'Declined';
-    }
-  }
+  String get displayName => switch (this) {
+    SwapRequestStatus.pending => 'Pending',
+    SwapRequestStatus.approved => 'Approved',
+    SwapRequestStatus.declined => 'Declined',
+  };
 }

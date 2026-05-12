@@ -4,11 +4,7 @@ enum CameraStatus {
   recording,
 }
 
-class CameraFeed {
-  final String id;
-  final String name;
-  final CameraStatus status;
-  final String imgUrl;
+final class CameraFeed {
 
   CameraFeed({
     required this.id,
@@ -16,4 +12,8 @@ class CameraFeed {
     required this.status,
     required this.imgUrl,
   });
+  final String id;
+  final String name;
+  final CameraStatus status;
+  final String imgUrl;
 }

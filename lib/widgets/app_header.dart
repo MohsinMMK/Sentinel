@@ -10,9 +10,9 @@ import '../controllers/app_controller.dart';
 /// - Adapts to SOS state with emergency colors
 /// - Responsive layout with proper Material 3 spacing
 class AppHeader extends StatelessWidget {
-  final AppController controller;
 
   const AppHeader({super.key, required this.controller});
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -25,16 +25,16 @@ class AppHeader extends StatelessWidget {
     final backgroundColor = isSosActive
         ? colorScheme.error
         : isDark
-            ? colorScheme.surface.withOpacity(0.7)
-            : colorScheme.surface.withOpacity(0.7);
+            ? colorScheme.surface.withValues(alpha: 0.7)
+            : colorScheme.surface.withValues(alpha: 0.7);
     
     final foregroundColor = isSosActive
         ? colorScheme.onError
         : colorScheme.onSurface;
     
     final borderColor = isDark
-        ? colorScheme.outlineVariant.withOpacity(0.2)
-        : colorScheme.outlineVariant.withOpacity(0.5);
+        ? colorScheme.outlineVariant.withValues(alpha: 0.2)
+        : colorScheme.outlineVariant.withValues(alpha: 0.5);
 
     return Container(
       height: 64,
@@ -44,12 +44,11 @@ class AppHeader extends StatelessWidget {
         border: Border(
           bottom: BorderSide(
             color: borderColor,
-            width: 1,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color: colorScheme.shadow.withOpacity(isDark ? 0.3 : 0.05),
+            color: colorScheme.shadow.withValues(alpha: isDark ? 0.3 : 0.05),
             blurRadius: 4,
             offset: const Offset(0, 1),
           ),
@@ -74,7 +73,7 @@ class AppHeader extends StatelessWidget {
               // Action buttons
               if (isSosActive)
                 _ResolveButton(
-                  onTap: () => controller.resolveSos(),
+                  onTap: controller.resolveSos,
                   colorScheme: colorScheme,
                 )
               else
@@ -83,7 +82,7 @@ class AppHeader extends StatelessWidget {
                   children: [
                     // Notification bell
                     GestureDetector(
-                      onTap: () => controller.openNotificationPanel(),
+                      onTap: controller.openNotificationPanel,
                       child: SizedBox(
                         width: 40,
                         height: 40,
@@ -127,7 +126,7 @@ class AppHeader extends StatelessWidget {
                     // User avatar
                     _UserAvatarButton(
                       userName: controller.userName,
-                      onTap: () => controller.openSettings(),
+                      onTap: controller.openSettings,
                       colorScheme: colorScheme,
                       isDark: isDark,
                     ),
@@ -143,25 +142,24 @@ class AppHeader extends StatelessWidget {
 
 /// Resolve SOS button with Material 3 filled button style
 class _ResolveButton extends StatelessWidget {
-  final VoidCallback onTap;
-  final ColorScheme colorScheme;
 
   const _ResolveButton({
     required this.onTap,
     required this.colorScheme,
   });
+  final VoidCallback onTap;
+  final ColorScheme colorScheme;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
+  Widget build(BuildContext context) => GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: colorScheme.onError.withOpacity(0.15),
+          color: colorScheme.onError.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: colorScheme.onError.withOpacity(0.3),
+            color: colorScheme.onError.withValues(alpha: 0.3),
           ),
         ),
         child: Text(
@@ -175,15 +173,10 @@ class _ResolveButton extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 /// User avatar button with gradient background
 class _UserAvatarButton extends StatelessWidget {
-  final String userName;
-  final VoidCallback onTap;
-  final ColorScheme colorScheme;
-  final bool isDark;
 
   const _UserAvatarButton({
     required this.userName,
@@ -191,6 +184,10 @@ class _UserAvatarButton extends StatelessWidget {
     required this.colorScheme,
     required this.isDark,
   });
+  final String userName;
+  final VoidCallback onTap;
+  final ColorScheme colorScheme;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -217,21 +214,21 @@ class _UserAvatarButton extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark
-                ? [primaryColor.withOpacity(0.3), primaryColor.withOpacity(0.1)]
-                : [primaryContainer, primaryContainer.withOpacity(0.7)],
+                ? [primaryColor.withValues(alpha: 0.3), primaryColor.withValues(alpha: 0.1)]
+                : [primaryContainer, primaryContainer.withValues(alpha: 0.7)],
           ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: primaryColor.withOpacity(isDark ? 0.2 : 0.15),
+              color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.15),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
           ],
           border: Border.all(
             color: isDark
-                ? colorScheme.outline.withOpacity(0.2)
-                : colorScheme.outline.withOpacity(0.3),
+                ? colorScheme.outline.withValues(alpha: 0.2)
+                : colorScheme.outline.withValues(alpha: 0.3),
           ),
         ),
         child: Center(

@@ -5,15 +5,6 @@ import 'package:flutter/material.dart';
 /// 
 /// Uses the latest Flutter 3.24 Material 3 design patterns.
 class GlassCard extends StatelessWidget {
-  final Widget child;
-  final double borderRadius;
-  final EdgeInsetsGeometry? padding;
-  final EdgeInsetsGeometry? margin;
-  final Color? backgroundColor;
-  final Border? border;
-  final List<BoxShadow>? boxShadow;
-  final double? width;
-  final double? height;
 
   const GlassCard({
     super.key,
@@ -27,6 +18,15 @@ class GlassCard extends StatelessWidget {
     this.width,
     this.height,
   });
+  final Widget child;
+  final double borderRadius;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final Color? backgroundColor;
+  final Border? border;
+  final List<BoxShadow>? boxShadow;
+  final double? width;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +41,7 @@ class GlassCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: boxShadow ?? [
           BoxShadow(
-            color: theme.colorScheme.shadow.withOpacity(isDark ? 0.3 : 0.05),
+            color: theme.colorScheme.shadow.withValues(alpha: isDark ? 0.3 : 0.05),
             blurRadius: 30,
             offset: const Offset(0, 8),
           ),
@@ -54,14 +54,14 @@ class GlassCard extends StatelessWidget {
           child: Container(
             padding: padding,
             decoration: BoxDecoration(
-              color: backgroundColor ?? (isDark 
-                ? theme.colorScheme.surfaceContainerHighest.withOpacity(0.3) 
-                : theme.colorScheme.surface.withOpacity(0.6)),
+              color: backgroundColor ?? (isDark
+                ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3)
+                : theme.colorScheme.surface.withValues(alpha: 0.6)),
               borderRadius: BorderRadius.circular(borderRadius),
               border: border ?? Border.all(
-                color: isDark 
-                  ? theme.colorScheme.outline.withOpacity(0.1) 
-                  : theme.colorScheme.outline.withOpacity(0.2),
+                color: isDark
+                  ? theme.colorScheme.outline.withValues(alpha: 0.1)
+                  : theme.colorScheme.outline.withValues(alpha: 0.2),
               ),
             ),
             child: child,

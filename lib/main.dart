@@ -13,7 +13,7 @@ void main() async {
   );
 
   // Set preferred orientations to portrait only (mobile app style)
-  SystemChrome.setPreferredOrientations([
+  await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../controllers/app_controller.dart';
@@ -8,13 +9,12 @@ import '../widgets/glass_card.dart';
 /// 
 /// Features safety protocols and camera feeds.
 class SafetyScreen extends StatelessWidget {
-  final AppController controller;
 
   const SafetyScreen({super.key, required this.controller});
+  final AppController controller;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
+  Widget build(BuildContext context) => ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         final theme = Theme.of(context);
@@ -71,10 +71,8 @@ class SafetyScreen extends StatelessWidget {
         );
       },
     );
-  }
 
-  Widget _buildProtocolsView(BuildContext context, ColorScheme colorScheme, ThemeData theme) {
-    return Column(
+  Widget _buildProtocolsView(BuildContext context, ColorScheme colorScheme, ThemeData theme) => Column(
       children: [
         // Search Bar
         Padding(
@@ -120,7 +118,7 @@ class SafetyScreen extends StatelessWidget {
                   side: BorderSide(
                     color: isSelected 
                       ? colorScheme.primary 
-                      : colorScheme.outline.withOpacity(0.2),
+                      : colorScheme.outline.withValues(alpha: 0.2),
                   ),
                   avatar: isFavorites ? Icon(
                     Icons.star_rounded,
@@ -257,10 +255,8 @@ class SafetyScreen extends StatelessWidget {
         ),
       ],
     );
-  }
 
-  Widget _buildCamerasView(BuildContext context, ColorScheme colorScheme, ThemeData theme) {
-    return SingleChildScrollView(
+  Widget _buildCamerasView(BuildContext context, ColorScheme colorScheme, ThemeData theme) => SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
@@ -287,36 +283,26 @@ class SafetyScreen extends StatelessWidget {
               
               return ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: Container(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: colorScheme.surfaceContainerHighest,
                     border: Border.all(
-                      color: colorScheme.outline.withOpacity(0.1),
+                      color: colorScheme.outline.withValues(alpha: 0.1),
                     ),
                   ),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
                       if (isLive || isRecording)
-                        Image.network(
-                          camera.imgUrl,
+                        CachedNetworkImage(
+                          imageUrl: camera.imgUrl,
                           fit: BoxFit.cover,
-                          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                            if (wasSynchronouslyLoaded || frame != null) {
-                              return child;
-                            }
-                            return _ImageLoadingPlaceholder(colorScheme: colorScheme);
-                          },
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return _ImageLoadingPlaceholder(
-                              colorScheme: colorScheme,
-                              progress: loadingProgress.expectedTotalBytes != null
-                                ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
-                                : null,
-                            );
-                          },
-                          errorBuilder: (_, __, ___) => _NoSignalPlaceholder(colorScheme: colorScheme),
+                          memCacheWidth: 540,
+                          memCacheHeight: 304,
+                          maxWidthDiskCache: 540,
+                          maxHeightDiskCache: 304,
+                          placeholder: (_, __) => _ImageLoadingPlaceholder(colorScheme: colorScheme),
+                          errorWidget: (_, __, ___) => _NoSignalPlaceholder(colorScheme: colorScheme),
                         )
                       else
                         const _NoSignalPlaceholder(),
@@ -327,10 +313,10 @@ class SafetyScreen extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: colorScheme.scrim.withOpacity(0.6),
+                            color: colorScheme.scrim.withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: colorScheme.outline.withOpacity(0.1),
+                              color: colorScheme.outline.withValues(alpha: 0.1),
                             ),
                           ),
                           child: Row(
@@ -344,7 +330,7 @@ class SafetyScreen extends StatelessWidget {
                                   shape: BoxShape.circle,
                                   boxShadow: isLive ? [
                                     BoxShadow(
-                                      color: indicatorColor.withOpacity(0.6),
+                                      color: indicatorColor.withValues(alpha: 0.6),
                                       blurRadius: 6,
                                     ),
                                   ] : null,
@@ -416,19 +402,18 @@ class SafetyScreen extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 class _NoSignalPlaceholder extends StatelessWidget {
-  final ColorScheme? colorScheme;
 
   const _NoSignalPlaceholder({this.colorScheme});
+  final ColorScheme? colorScheme;
 
   @override
   Widget build(BuildContext context) {
     final cs = colorScheme ?? Theme.of(context).colorScheme;
     
-    return Container(
+    return ColoredBox(
       color: cs.surfaceContainerHighest,
       child: Center(
         child: Column(
@@ -457,60 +442,37 @@ class _NoSignalPlaceholder extends StatelessWidget {
 }
 
 class _ImageLoadingPlaceholder extends StatelessWidget {
-  final ColorScheme colorScheme;
-  final double? progress;
 
-  const _ImageLoadingPlaceholder({
-    required this.colorScheme,
-    this.progress,
-  });
+  const _ImageLoadingPlaceholder({required this.colorScheme});
+  final ColorScheme colorScheme;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => ColoredBox(
       color: colorScheme.surfaceContainerHighest,
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 32,
-              height: 32,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                value: progress,
-                color: colorScheme.primary,
-                backgroundColor: colorScheme.surfaceContainerHighest,
-              ),
-            ),
-            if (progress != null) ...[
-              const Gap(8),
-              Text(
-                '${(progress! * 100).toInt()}%',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: CircularProgressIndicator(
+            strokeWidth: 3,
+            color: colorScheme.primary,
+            backgroundColor: colorScheme.surfaceContainerHighest,
+          ),
         ),
       ),
     );
-  }
 }
 
 class _SegmentButton extends StatelessWidget {
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
 
   const _SegmentButton({
     required this.label,
     required this.isActive,
     required this.onTap,
   });
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -528,7 +490,7 @@ class _SegmentButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: isActive ? [
             BoxShadow(
-              color: colorScheme.shadow.withOpacity(theme.brightness == Brightness.dark ? 0.3 : 0.1),
+              color: colorScheme.shadow.withValues(alpha: theme.brightness == Brightness.dark ? 0.3 : 0.1),
               blurRadius: 4,
             ),
           ] : null,

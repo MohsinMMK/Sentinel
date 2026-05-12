@@ -8,9 +8,9 @@ import 'glass_card.dart';
 /// 
 /// Uses SwitchListTile and modern Material 3 components.
 class SettingsModal extends StatelessWidget {
-  final AppController controller;
 
   const SettingsModal({super.key, required this.controller});
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -18,9 +18,9 @@ class SettingsModal extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     
     return GestureDetector(
-      onTap: () => controller.closeSettings(),
-      child: Container(
-        color: colorScheme.scrim.withOpacity(0.5),
+      onTap: controller.closeSettings,
+      child: ColoredBox(
+        color: colorScheme.scrim.withValues(alpha: 0.5),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Column(
@@ -30,8 +30,8 @@ class SettingsModal extends StatelessWidget {
                 onTap: () {}, // Prevent tap from closing
                 child: GlassCard(
                   backgroundColor: theme.brightness == Brightness.dark 
-                    ? colorScheme.surfaceContainerHighest.withOpacity(0.95) 
-                    : colorScheme.surface.withOpacity(0.95),
+                    ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.95) 
+                    : colorScheme.surface.withValues(alpha: 0.95),
                   padding: const EdgeInsets.all(24),
                   borderRadius: 32,
                   margin: const EdgeInsets.all(16),
@@ -44,7 +44,7 @@ class SettingsModal extends StatelessWidget {
                           width: 40,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: colorScheme.outline.withOpacity(0.5),
+                            color: colorScheme.outline.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -62,7 +62,7 @@ class SettingsModal extends StatelessWidget {
                         title: 'Dark Mode',
                         subtitle: 'Adjust app appearance',
                         value: controller.isDarkMode,
-                        onChanged: () => controller.toggleTheme(),
+                        onChanged: controller.toggleTheme,
                       ),
                       const SizedBox(height: 12),
                       _SettingToggle(
@@ -84,8 +84,9 @@ class SettingsModal extends StatelessWidget {
                           width: double.infinity,
                           child: OutlinedButton.icon(
                             onPressed: () {
-                              controller.closeSettings();
-                              controller.openAuditLog();
+                              controller
+                                ..closeSettings()
+                                ..openAuditLog();
                             },
                             icon: const Icon(Icons.shield, size: 18),
                             label: const Text(
@@ -104,8 +105,9 @@ class SettingsModal extends StatelessWidget {
                           width: double.infinity,
                           child: OutlinedButton.icon(
                             onPressed: () {
-                              controller.closeSettings();
-                              controller.openAdminPanel();
+                              controller
+                                ..closeSettings()
+                                ..openAdminPanel();
                             },
                             icon: const Icon(Icons.admin_panel_settings, size: 18),
                             label: const Text(
@@ -122,7 +124,7 @@ class SettingsModal extends StatelessWidget {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: () => controller.closeSettings(),
+                          onPressed: controller.closeSettings,
                           child: const Text(
                             'Done',
                             style: TextStyle(
@@ -145,10 +147,6 @@ class SettingsModal extends StatelessWidget {
 }
 
 class _SettingToggle extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final bool value;
-  final VoidCallback onChanged;
 
   const _SettingToggle({
     required this.title,
@@ -156,6 +154,10 @@ class _SettingToggle extends StatelessWidget {
     required this.value,
     required this.onChanged,
   });
+  final String title;
+  final String subtitle;
+  final bool value;
+  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +166,7 @@ class _SettingToggle extends StatelessWidget {
     
     return Card(
       elevation: 0,
-      color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),

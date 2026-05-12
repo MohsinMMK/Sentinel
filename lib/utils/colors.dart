@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 // Rose color extension since Flutter doesn't have it by default
-MaterialColor getRoseColor() {
-  return const MaterialColor(
+MaterialColor getRoseColor() => const MaterialColor(
     0xFFE11D48,
     <int, Color>{
       50: Color(0xFFFFF1F2),
@@ -17,11 +16,9 @@ MaterialColor getRoseColor() {
       900: Color(0xFF4C0519),
     },
   );
-}
 
 // Helper to get emerald color shades
-MaterialColor getEmeraldColor() {
-  return const MaterialColor(
+MaterialColor getEmeraldColor() => const MaterialColor(
     0xFF10B981,
     <int, Color>{
       50: Color(0xFFECFDF5),
@@ -36,4 +33,3 @@ MaterialColor getEmeraldColor() {
       900: Color(0xFF064E3B),
     },
   );
-}

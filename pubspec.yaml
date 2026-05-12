@@ -10,15 +10,27 @@ dependencies:
   flutter:
     sdk: flutter
   intl: ^0.20.2
-  google_fonts: ^8.0.2
-  flutter_animate: ^4.5.0
+  google_fonts: ^8.1.0
+  flutter_animate: ^4.5.2
   gap: ^3.0.1
-  supabase_flutter: ^2.12.0
+  supabase_flutter: ^2.12.4
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true
+
+  # Flutter 3.41+ platform-specific asset filtering.
+  # Excludes assets from platforms where they are not needed,
+  # reducing APK/IPA size. See:
+  # https://docs.flutter.dev/ui/assets/assets-and-images#platform-specific-assets
+  # assets:
+  #   - path: assets/logo.png
+  #   - path: assets/desktop_bg.png
+  #     platforms: [windows, linux, macos]
+  #   - path: assets/web_worker.js
+  #     platforms: [web]

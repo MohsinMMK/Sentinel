@@ -5,12 +5,11 @@ import '../models/models.dart';
 import 'glass_card.dart';
 
 class ShiftDetailsModal extends StatelessWidget {
-  final AppController controller;
 
   const ShiftDetailsModal({super.key, required this.controller});
+  final AppController controller;
 
-  Color _getColor(String? colorName, ColorScheme colorScheme) {
-    return switch (colorName) {
+  Color _getColor(String? colorName, ColorScheme colorScheme) => switch (colorName) {
       'indigo' => colorScheme.primary,
       'emerald' => const Color(0xFF10B981),
       'amber' => const Color(0xFFF59E0B),
@@ -18,7 +17,6 @@ class ShiftDetailsModal extends StatelessWidget {
       'purple' => colorScheme.secondary,
       _ => colorScheme.outline,
     };
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,9 +29,9 @@ class ShiftDetailsModal extends StatelessWidget {
     final color = _getColor(shift.color, colorScheme);
     
     return GestureDetector(
-      onTap: () => controller.closeShiftDetails(),
-      child: Container(
-        color: colorScheme.scrim.withOpacity(0.5),
+      onTap: controller.closeShiftDetails,
+      child: ColoredBox(
+        color: colorScheme.scrim.withValues(alpha: 0.5),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Column(
@@ -42,7 +40,7 @@ class ShiftDetailsModal extends StatelessWidget {
               GestureDetector(
                 onTap: () {}, // Prevent tap from closing
                 child: GlassCard(
-                  backgroundColor: colorScheme.surfaceContainerHighest.withOpacity(0.95),
+                  backgroundColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.95),
                   padding: const EdgeInsets.all(24),
                   borderRadius: 32,
                   margin: const EdgeInsets.all(16),
@@ -60,7 +58,7 @@ class ShiftDetailsModal extends StatelessWidget {
                               width: 40,
                               height: 6,
                               decoration: BoxDecoration(
-                                color: colorScheme.outline.withOpacity(0.5),
+                                color: colorScheme.outline.withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
@@ -114,7 +112,7 @@ class ShiftDetailsModal extends StatelessWidget {
                                       color: colorScheme.surfaceContainerHighest,
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
-                                        color: colorScheme.outline.withOpacity(0.5),
+                                        color: colorScheme.outline.withValues(alpha: 0.5),
                                       ),
                                     ),
                                     child: Text(
@@ -145,10 +143,10 @@ class ShiftDetailsModal extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: colorScheme.outline.withOpacity(0.3),
+                                color: colorScheme.outline.withValues(alpha: 0.3),
                               ),
                             ),
                             child: Row(
@@ -183,7 +181,7 @@ class ShiftDetailsModal extends StatelessWidget {
                                           ),
                                           boxShadow: isSelected ? [
                                             BoxShadow(
-                                              color: _getColor(c, colorScheme).withOpacity(0.4),
+                                              color: _getColor(c, colorScheme).withValues(alpha: 0.4),
                                               blurRadius: 8,
                                             ),
                                           ] : null,
@@ -220,12 +218,12 @@ class ShiftDetailsModal extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: Container(
+                                child: DecoratedBox(
                                   decoration: BoxDecoration(
-                                    color: colorScheme.surfaceContainerHighest.withOpacity(0.8),
+                                    color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
                                     borderRadius: BorderRadius.circular(24),
                                     border: Border.all(
-                                      color: colorScheme.outline.withOpacity(0.5),
+                                      color: colorScheme.outline.withValues(alpha: 0.5),
                                     ),
                                   ),
                                   child: TextField(
@@ -275,12 +273,12 @@ class ShiftDetailsModal extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          Container(
+                          DecoratedBox(
                             decoration: BoxDecoration(
-                              color: colorScheme.tertiaryContainer.withOpacity(0.3),
+                              color: colorScheme.tertiaryContainer.withValues(alpha: 0.3),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: colorScheme.tertiary.withOpacity(0.3),
+                                color: colorScheme.tertiary.withValues(alpha: 0.3),
                               ),
                             ),
                             child: _NotesTextField(
@@ -310,14 +308,14 @@ class ShiftDetailsModal extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(24),
                                     ),
                                     elevation: 8,
-                                    shadowColor: colorScheme.primary.withOpacity(0.3),
+                                    shadowColor: colorScheme.primary.withValues(alpha: 0.3),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: OutlinedButton(
-                                  onPressed: () => controller.closeShiftDetails(),
+                                  onPressed: controller.closeShiftDetails,
                                   style: OutlinedButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(vertical: 16),
                                     side: BorderSide(
@@ -356,10 +354,6 @@ class ShiftDetailsModal extends StatelessWidget {
 /// This prevents controller recreation on every build which would cause
 /// the text field to lose focus and cursor position on every keystroke
 class _NotesTextField extends StatefulWidget {
-  final Shift shift;
-  final AppController controller;
-  final ColorScheme colorScheme;
-  final bool readOnly;
 
   const _NotesTextField({
     required this.shift,
@@ -367,6 +361,10 @@ class _NotesTextField extends StatefulWidget {
     required this.colorScheme,
     this.readOnly = false,
   });
+  final Shift shift;
+  final AppController controller;
+  final ColorScheme colorScheme;
+  final bool readOnly;
 
   @override
   State<_NotesTextField> createState() => _NotesTextFieldState();
@@ -400,8 +398,7 @@ class _NotesTextFieldState extends State<_NotesTextField> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return TextField(
+  Widget build(BuildContext context) => TextField(
       maxLines: 4,
       controller: _textController,
       readOnly: widget.readOnly,
@@ -414,20 +411,15 @@ class _NotesTextFieldState extends State<_NotesTextField> {
       decoration: InputDecoration(
         hintText: 'Tap to add notes...',
         hintStyle: TextStyle(
-          color: widget.colorScheme.onTertiaryContainer.withOpacity(0.5),
+          color: widget.colorScheme.onTertiaryContainer.withValues(alpha: 0.5),
         ),
         contentPadding: const EdgeInsets.all(20),
         border: InputBorder.none,
       ),
     );
-  }
 }
 
 class _TaskItem extends StatelessWidget {
-  final ShiftTask task;
-  final String shiftId;
-  final AppController controller;
-  final bool canEdit;
 
   const _TaskItem({
     required this.task,
@@ -435,6 +427,10 @@ class _TaskItem extends StatelessWidget {
     required this.controller,
     this.canEdit = true,
   });
+  final ShiftTask task;
+  final String shiftId;
+  final AppController controller;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {

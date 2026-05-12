@@ -1,39 +1,26 @@
-class ShiftTask {
-  final String id;
-  final String desc;
-  final bool completed;
+final class ShiftTask {
 
   ShiftTask({
     required this.id,
     required this.desc,
     this.completed = false,
   });
+  final String id;
+  final String desc;
+  final bool completed;
 
   ShiftTask copyWith({
     String? id,
     String? desc,
     bool? completed,
-  }) {
-    return ShiftTask(
+  }) => ShiftTask(
       id: id ?? this.id,
       desc: desc ?? this.desc,
       completed: completed ?? this.completed,
     );
-  }
 }
 
-class Shift {
-  final String id;
-  final String day;
-  final String date;
-  final String fullDate;
-  final String time;
-  final String role;
-  final String location;
-  final bool isToday;
-  final String? color;
-  final List<ShiftTask>? tasks;
-  final String? notes;
+final class Shift {
 
   Shift({
     required this.id,
@@ -48,6 +35,17 @@ class Shift {
     this.tasks,
     this.notes,
   });
+  final String id;
+  final String day;
+  final String date;
+  final String fullDate;
+  final String time;
+  final String role;
+  final String location;
+  final bool isToday;
+  final String? color;
+  final List<ShiftTask>? tasks;
+  final String? notes;
 
   Shift copyWith({
     String? id,
@@ -61,8 +59,7 @@ class Shift {
     String? color,
     List<ShiftTask>? tasks,
     String? notes,
-  }) {
-    return Shift(
+  }) => Shift(
       id: id ?? this.id,
       day: day ?? this.day,
       date: date ?? this.date,
@@ -75,15 +72,9 @@ class Shift {
       tasks: tasks ?? this.tasks,
       notes: notes ?? this.notes,
     );
-  }
 }
 
-class WeekDay {
-  final String fullDate;
-  final String dayName;
-  final String dayNum;
-  final bool isToday;
-  final bool hasShift;
+final class WeekDay {
 
   WeekDay({
     required this.fullDate,
@@ -92,6 +83,11 @@ class WeekDay {
     this.isToday = false,
     this.hasShift = false,
   });
+  final String fullDate;
+  final String dayName;
+  final String dayNum;
+  final bool isToday;
+  final bool hasShift;
 
   WeekDay copyWith({
     String? fullDate,
@@ -99,13 +95,11 @@ class WeekDay {
     String? dayNum,
     bool? isToday,
     bool? hasShift,
-  }) {
-    return WeekDay(
+  }) => WeekDay(
       fullDate: fullDate ?? this.fullDate,
       dayName: dayName ?? this.dayName,
       dayNum: dayNum ?? this.dayNum,
       isToday: isToday ?? this.isToday,
       hasShift: hasShift ?? this.hasShift,
     );
-  }
 }

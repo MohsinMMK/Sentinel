@@ -1,11 +1,4 @@
-class AppNotification {
-  final String id;
-  final String type;
-  final String title;
-  final String body;
-  final bool isRead;
-  final DateTime createdAt;
-  final Map<String, dynamic> metadata;
+final class AppNotification {
 
   AppNotification({
     required this.id,
@@ -16,6 +9,13 @@ class AppNotification {
     required this.createdAt,
     this.metadata = const {},
   });
+  final String id;
+  final String type;
+  final String title;
+  final String body;
+  final bool isRead;
+  final DateTime createdAt;
+  final Map<String, dynamic> metadata;
 
   AppNotification copyWith({
     String? id,
@@ -25,8 +25,7 @@ class AppNotification {
     bool? isRead,
     DateTime? createdAt,
     Map<String, dynamic>? metadata,
-  }) {
-    return AppNotification(
+  }) => AppNotification(
       id: id ?? this.id,
       type: type ?? this.type,
       title: title ?? this.title,
@@ -35,5 +34,4 @@ class AppNotification {
       createdAt: createdAt ?? this.createdAt,
       metadata: metadata ?? this.metadata,
     );
-  }
 }

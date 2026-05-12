@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import '../services/supabase_service.dart';
+import 'clock_notifier.dart';
 
 enum ViewType { dashboard, shifts, concierge, safety, reports }
 
@@ -13,18 +16,25 @@ enum SafetyTab { protocols, cameras }
 enum ShiftsTab { schedule, board }
 
 class AppController extends ChangeNotifier {
+
+  AppController() {
+    _init();
+  }
   final _supabase = SupabaseService();
   String? _currentUserId;
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
+  final List<RealtimeChannel> _channels = [];
 
-  // Live Time Engine
-  DateTime _now = DateTime.now();
-  DateTime get now => _now;
-  
-  Timer? _timer;
+  // Live Clock — isolated in its own ValueNotifier so time updates don't
+  // rebuild the entire app. Widgets use ValueListenableBuilder to listen
+  // selectively per https://api.flutter.dev/flutter/widgets/ValueListenableBuilder-class.html
+  final ClockNotifier _clock = ClockNotifier();
+  ValueListenable<DateTime> get clockNotifier => _clock;
 
   // Theme & Settings State
   bool _isDarkMode = false;
   bool get isDarkMode => _isDarkMode;
+  final ValueNotifier<bool> isDarkModeNotifier = ValueNotifier<bool>(false);
   
   bool _isSettingsOpen = false;
   bool get isSettingsOpen => _isSettingsOpen;
@@ -53,6 +63,10 @@ class AppController extends ChangeNotifier {
   DateTime? _clockInTime;
   DateTime? get clockInTime => _clockInTime;
 
+  // Debounce timers
+  Timer? _searchDebounceTimer;
+  Timer? _logSearchDebounceTimer;
+
   // Add Log State
   bool _isAddLogOpen = false;
   bool get isAddLogOpen => _isAddLogOpen;
@@ -65,7 +79,7 @@ class AppController extends ChangeNotifier {
   String? get selectedShiftId => _selectedShiftId;
   
   Shift? get selectedShift {
-    if (_selectedShiftId == null) return null;
+    if (_selectedShiftId == null || _upcomingShifts.isEmpty) return null;
     return _upcomingShifts.firstWhere(
       (s) => s.id == _selectedShiftId,
       orElse: () => _upcomingShifts.first,
@@ -106,7 +120,7 @@ class AppController extends ChangeNotifier {
   final List<String> shiftColors = ['indigo', 'emerald', 'amber', 'rose', 'purple', 'slate'];
 
   // User Info
-  String _userName = "Alex Carter";
+  String _userName = 'Alex Carter';
   String get userName => _userName;
 
   UserRole _userRole = UserRole.guard;
@@ -179,25 +193,14 @@ class AppController extends ChangeNotifier {
 
   int get unreadNotificationCount => _notifications.where((n) => !n.isRead).length;
 
-  // Computed Properties
-  String get currentTimeString {
-    return DateFormat('h:mm a').format(_now);
-  }
+  // Computed Properties — delegated to ClockNotifier
+  String get currentTimeString => _clock.currentTimeString;
 
-  String get greeting {
-    final hour = _now.hour;
-    if (hour < 12) return 'morning';
-    if (hour < 18) return 'afternoon';
-    return 'evening';
-  }
+  String get greeting => _clock.greeting;
 
-  int get pendingIncomingSwapsCount {
-    return _swapRequests.where((r) => r.type == SwapRequestType.incoming && r.status == SwapRequestStatus.pending).length;
-  }
+  int get pendingIncomingSwapsCount => _swapRequests.where((r) => r.type == SwapRequestType.incoming && r.status == SwapRequestStatus.pending).length;
 
-  int get outgoingSwapsCount {
-    return _swapRequests.where((r) => r.type == SwapRequestType.outgoing).length;
-  }
+  int get outgoingSwapsCount => _swapRequests.where((r) => r.type == SwapRequestType.outgoing).length;
 
   List<String> get protocolCategories {
     final categories = _safetyProtocols.map((p) => p.category).toSet();
@@ -254,13 +257,10 @@ class AppController extends ChangeNotifier {
     switch (_logDateFilter) {
       case 'Today':
         logs = logs.where((l) => l.date == today).toList();
-        break;
       case 'Last 24 Hours':
         logs = logs.where((l) => l.date == today || l.date == yesterday).toList();
-        break;
       case 'Past 7 Days':
         logs = logs.where((l) => l.date.compareTo(sevenDaysAgo) >= 0 && l.date.compareTo(today) <= 0).toList();
-        break;
       case 'Custom Range':
         if (_customDateStart != null) {
           final startStr = DateFormat('yyyy-MM-dd').format(_customDateStart!);
@@ -270,23 +270,16 @@ class AppController extends ChangeNotifier {
           final endStr = DateFormat('yyyy-MM-dd').format(_customDateEnd!);
           logs = logs.where((l) => l.date.compareTo(endStr) <= 0).toList();
         }
-        break;
     }
 
     return logs;
   }
 
-  List<Shift> get filteredUpcomingShifts {
-    return _upcomingShifts.where((s) => s.fullDate == _selectedScheduleDate).toList();
-  }
+  List<Shift> get filteredUpcomingShifts => _upcomingShifts.where((s) => s.fullDate == _selectedScheduleDate).toList();
 
-  int get pendingTasksCount {
-    return _conciergeLogs.where((l) => l.status == LogEntryStatus.pending).length;
-  }
+  int get pendingTasksCount => _conciergeLogs.where((l) => l.status == LogEntryStatus.pending).length;
 
-  int get activeVisitorsCount {
-    return _conciergeLogs.where((l) => l.type == LogEntryType.visitor && l.status == LogEntryStatus.active).length;
-  }
+  int get activeVisitorsCount => _conciergeLogs.where((l) => l.type == LogEntryType.visitor && l.status == LogEntryStatus.active).length;
 
   Shift? get nextShift {
     if (_upcomingShifts.isEmpty) return null;
@@ -296,26 +289,10 @@ class AppController extends ChangeNotifier {
     );
   }
 
-  String get clockInDuration {
-    if (!_isClockedIn || _clockInTime == null) return '00:00:00';
-    final diff = _now.difference(_clockInTime!);
-    final hours = diff.inHours.toString().padLeft(2, '0');
-    final mins = (diff.inMinutes % 60).toString().padLeft(2, '0');
-    final secs = (diff.inSeconds % 60).toString().padLeft(2, '0');
-    return '$hours:$mins:$secs';
-  }
-
-  AppController() {
-    _init();
-  }
+  String get clockInDuration => _clock.clockInDuration(_clockInTime);
 
   void _init() {
-    // Start Live Clock
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      _now = DateTime.now();
-      notifyListeners();
-    });
-
+    // Clock is managed by ClockNotifier (no timer here).
     // Build calendar
     _weekCalendar = [];
     for (int i = 0; i < 14; i++) {
@@ -326,7 +303,6 @@ class AppController extends ChangeNotifier {
         dayName: DateFormat('E').format(d).substring(0, 3),
         dayNum: d.day.toString(),
         isToday: i == 0,
-        hasShift: false, // Will be updated when data loads
       ));
     }
     _selectedScheduleDate = _getLocalDateStr(0);
@@ -334,6 +310,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> initializeForUser(String userId) async {
     if (_currentUserId == userId) return; // Prevent double initialization
+    resetForLogout();
     _currentUserId = userId;
     
     // Fetch initial profile data
@@ -346,44 +323,30 @@ class AppController extends ChangeNotifier {
     }
 
     // Set up real-time stream listeners for logs and systems
-    _supabase.conciergeLogs.stream(primaryKey: ['id']).order('timestamp', ascending: false).listen((data) {
-      _handleLogsStream(data);
-    });
-    
-    _supabase.buildingSystems.stream(primaryKey: ['id']).order('name').listen((data) {
-      _handleSystemsStream(data);
-    });
+    _subscriptions
+      ..add(_supabase.conciergeLogs.stream(primaryKey: ['id']).order('timestamp').listen(_handleLogsStream))
+      ..add(_supabase.buildingSystems.stream(primaryKey: ['id']).order('name').listen(_handleSystemsStream))
+      ..add(_supabase.safetyProtocols.stream(primaryKey: ['id']).order('title').listen(_handleProtocolsStream))
+      ..add(_supabase.cameraFeeds.stream(primaryKey: ['id']).order('name').listen(_handleCameraFeedsStream))
+      ..add(_supabase.notifications.stream(primaryKey: ['id']).eq('user_id', userId)
+          .order('created_at').listen(_handleNotificationsStream));
 
-    _supabase.safetyProtocols.stream(primaryKey: ['id']).order('title').listen((data) {
-      _handleProtocolsStream(data);
-    });
+    _channels
+      ..add(_supabase.subscribeToTable('profiles', (payload) {
+        _fetchColleagues();
+      }))
+      ..add(_supabase.subscribeToTable('shifts', (payload) {
+        _fetchShifts();
+      }))
+      ..add(_supabase.subscribeToTable('swap_requests', (payload) {
+        _fetchSwapRequests();
+      }));
 
-    _supabase.cameraFeeds.stream(primaryKey: ['id']).order('name').listen((data) {
-      _handleCameraFeedsStream(data);
-    });
-
-    _supabase.notifications.stream(primaryKey: ['id']).eq('user_id', userId)
-        .order('created_at', ascending: false).listen((data) {
-      _handleNotificationsStream(data);
-    });
-
-    _supabase.subscribeToTable('profiles', (payload) {
-      _fetchColleagues();
-    });
-
-    _supabase.subscribeToTable('shifts', (payload) {
-      _fetchShifts();
-    });
-
-    _supabase.subscribeToTable('swap_requests', (payload) {
-      _fetchSwapRequests();
-    });
-    
     // Audit log stream for Lead+
     if (hasPermission(Permission.viewAuditLog)) {
-      _supabase.subscribeToTable('audit_log', (payload) {
+      _channels.add(_supabase.subscribeToTable('audit_log', (payload) {
         _fetchAuditLog();
-      });
+      }));
     }
 
     // Initial fetches for non-streamed data
@@ -414,7 +377,7 @@ class AppController extends ChangeNotifier {
         }
 
         return Colleague(
-          id: json['id'],
+          id: json['id'] as String,
           name: name,
           initials: initials,
           backgroundColor: Colors.grey.shade800,
@@ -435,29 +398,27 @@ class AppController extends ChangeNotifier {
     try {
       _conciergeLogs = data.map((json) {
         // Map Supabase JSON to LogEntry
-        LogEntryStatus status;
-        switch(json['status']) {
-          case 'completed': status = LogEntryStatus.completed; break;
-          case 'pending': status = LogEntryStatus.pending; break;
-          default: status = LogEntryStatus.active;
-        }
+        final status = switch(json['status']) {
+          'completed' => LogEntryStatus.completed,
+          'pending' => LogEntryStatus.pending,
+          _ => LogEntryStatus.active,
+        };
 
-        LogEntryType type;
-        switch(json['type']) {
-          case 'package': type = LogEntryType.package; break;
-          case 'maintenance': type = LogEntryType.maintenance; break;
-          case 'incident': type = LogEntryType.incident; break;
-          case 'request': type = LogEntryType.request; break;
-          default: type = LogEntryType.visitor;
-        }
+        final type = switch(json['type']) {
+          'package' => LogEntryType.package,
+          'maintenance' => LogEntryType.maintenance,
+          'incident' => LogEntryType.incident,
+          'request' => LogEntryType.request,
+          _ => LogEntryType.visitor,
+        };
 
-        final ts = DateTime.parse(json['timestamp']);
+        final ts = DateTime.parse(json['timestamp'] as String);
 
         return LogEntry(
-          id: json['id'],
+          id: json['id'] as String,
           type: type,
-          title: json['title'],
-          subtitle: json['subtitle'] ?? '',
+          title: json['title'] as String,
+          subtitle: json['subtitle'] as String? ?? '',
           time: DateFormat('h:mm a').format(ts),
           date: DateFormat('yyyy-MM-dd').format(ts),
           status: status,
@@ -486,24 +447,22 @@ class AppController extends ChangeNotifier {
   void _handleSystemsStream(List<Map<String, dynamic>> data) {
     try {
       _buildingSystems = data.map((json) {
-        BuildingSystemStatus status;
-        switch(json['status']) {
-          case 'error': status = BuildingSystemStatus.error; break;
-          case 'warning': status = BuildingSystemStatus.warning; break;
-          default: status = BuildingSystemStatus.operational;
-        }
+        final status = switch(json['status']) {
+          'error' => BuildingSystemStatus.error,
+          'warning' => BuildingSystemStatus.warning,
+          _ => BuildingSystemStatus.operational,
+        };
 
-        BuildingSystemIconType iconType;
-        switch(json['icon_type']) {
-          case 'elevator': iconType = BuildingSystemIconType.elevator; break;
-          case 'fire': iconType = BuildingSystemIconType.fire; break;
-          case 'garage': iconType = BuildingSystemIconType.garage; break;
-          default: iconType = BuildingSystemIconType.hvac;
-        }
+        final iconType = switch(json['icon_type']) {
+          'elevator' => BuildingSystemIconType.elevator,
+          'fire' => BuildingSystemIconType.fire,
+          'garage' => BuildingSystemIconType.garage,
+          _ => BuildingSystemIconType.hvac,
+        };
 
         return BuildingSystem(
-          id: json['id'],
-          name: json['name'],
+          id: json['id'] as String,
+          name: json['name'] as String,
           status: status,
           iconType: iconType,
         );
@@ -516,15 +475,13 @@ class AppController extends ChangeNotifier {
 
   void _handleProtocolsStream(List<Map<String, dynamic>> data) {
     try {
-      _safetyProtocols = data.map((json) {
-        return Protocol(
-          id: json['id'],
-          title: json['title'],
-          category: json['category'],
-          description: json['description'],
+      _safetyProtocols = data.map((json) => Protocol(
+          id: json['id'] as String,
+          title: json['title'] as String,
+          category: json['category'] as String,
+          description: json['description'] as String,
           isFavorite: json['is_favorite'] as bool? ?? false,
-        );
-      }).toList();
+        )).toList();
       notifyListeners();
     } catch (e) {
       debugPrint('Error handling protocols stream: $e');
@@ -534,17 +491,16 @@ class AppController extends ChangeNotifier {
   void _handleCameraFeedsStream(List<Map<String, dynamic>> data) {
     try {
       _cameraFeeds = data.map((json) {
-        CameraStatus status;
-        switch (json['status']) {
-          case 'live': status = CameraStatus.live; break;
-          case 'recording': status = CameraStatus.recording; break;
-          default: status = CameraStatus.offline;
-        }
+        final status = switch (json['status']) {
+          'live' => CameraStatus.live,
+          'recording' => CameraStatus.recording,
+          _ => CameraStatus.offline,
+        };
         return CameraFeed(
-          id: json['id'],
-          name: json['name'],
+          id: json['id'] as String,
+          name: json['name'] as String,
           status: status,
-          imgUrl: json['img_url'] ?? '',
+          imgUrl: json['img_url'] as String? ?? '',
         );
       }).toList();
       notifyListeners();
@@ -555,17 +511,15 @@ class AppController extends ChangeNotifier {
 
   void _handleNotificationsStream(List<Map<String, dynamic>> data) {
     try {
-      _notifications = data.map((json) {
-        return AppNotification(
-          id: json['id'],
+      _notifications = data.map((json) => AppNotification(
+          id: json['id'] as String,
           type: json['type'] as String,
           title: json['title'] as String,
           body: json['body'] as String,
           isRead: json['is_read'] as bool? ?? false,
-          createdAt: DateTime.parse(json['created_at']),
+          createdAt: DateTime.parse(json['created_at'] as String),
           metadata: (json['metadata'] as Map<String, dynamic>?) ?? {},
-        );
-      }).toList();
+        )).toList();
       notifyListeners();
     } catch (e) {
       debugPrint('Error handling notifications stream: $e');
@@ -576,23 +530,23 @@ class AppController extends ChangeNotifier {
     try {
       final data = await _supabase.shifts.select();
       _upcomingShifts = data.map((json) {
-        final start = DateTime.parse(json['start_time']);
-        final end = DateTime.parse(json['end_time']);
+        final start = DateTime.parse(json['start_time'] as String);
+        final end = DateTime.parse(json['end_time'] as String);
         return Shift(
-          id: json['id'],
+          id: json['id'] as String,
           day: DateFormat('EEEE').format(start),
           date: DateFormat('MMM d').format(start),
           fullDate: DateFormat('yyyy-MM-dd').format(start),
           time: '${DateFormat('HH:mm').format(start)} - ${DateFormat('HH:mm').format(end)}',
-          role: json['role'],
-          location: json['location'],
-          color: json['color_name'] ?? 'indigo',
+          role: json['role'] as String,
+          location: json['location'] as String,
+          color: json['color_name'] as String? ?? 'indigo',
           tasks: (json['tasks'] as List<dynamic>?)?.map((t) => ShiftTask(
             id: t['id'] as String,
             desc: t['desc'] as String,
             completed: t['completed'] as bool? ?? false,
           )).toList() ?? [],
-          notes: json['notes'] ?? '',
+          notes: json['notes'] as String? ?? '',
         );
       }).toList();
       
@@ -629,8 +583,8 @@ class AppController extends ChangeNotifier {
         
         final colleagueJson = isOutgoing ? json['target'] : json['requester'];
         
-        String colleagueName = colleagueJson != null ? colleagueJson['name'] : 'Anyone';
-        String colleagueId = colleagueJson != null ? colleagueJson['id'] : 'open';
+        final String colleagueName = colleagueJson != null ? colleagueJson['name'] as String : 'Anyone';
+        final String colleagueId = colleagueJson != null ? colleagueJson['id'] as String : 'open';
         
         String initials = '';
         if (colleagueName.isNotEmpty && colleagueName != 'Anyone') {
@@ -652,38 +606,38 @@ class AppController extends ChangeNotifier {
           textColor: Colors.white,
         );
 
-        final shiftJson = json['shift'];
-        final start = DateTime.parse(shiftJson['start_time']).toLocal();
-        final end = DateTime.parse(shiftJson['end_time']).toLocal();
+        final shiftJson = json['shift'] as Map<String, dynamic>?;
+        if (shiftJson == null) return null;
+        final start = DateTime.parse(shiftJson['start_time'] as String).toLocal();
+        final end = DateTime.parse(shiftJson['end_time'] as String).toLocal();
         
         final shift = Shift(
-          id: shiftJson['id'],
+          id: shiftJson['id'] as String,
           day: DateFormat('EEEE').format(start),
           date: DateFormat('MMM d').format(start),
           fullDate: DateFormat('yyyy-MM-dd').format(start),
           time: '${DateFormat('HH:mm').format(start)} - ${DateFormat('HH:mm').format(end)}',
-          role: shiftJson['role'],
-          location: shiftJson['location'],
-          color: shiftJson['color_name'] ?? 'indigo',
+          role: shiftJson['role'] as String,
+          location: shiftJson['location'] as String,
+          color: shiftJson['color_name'] as String? ?? 'indigo',
           tasks: [],
-          notes: shiftJson['notes'] ?? '',
+          notes: shiftJson['notes'] as String? ?? '',
         );
 
-        SwapRequestStatus status;
-        switch (json['status']) {
-          case 'approved': status = SwapRequestStatus.approved; break;
-          case 'declined': status = SwapRequestStatus.declined; break;
-          default: status = SwapRequestStatus.pending;
-        }
+        final status = switch (json['status']) {
+          'approved' => SwapRequestStatus.approved,
+          'declined' => SwapRequestStatus.declined,
+          _ => SwapRequestStatus.pending,
+        };
 
         return SwapRequest(
-          id: json['id'],
+          id: json['id'] as String,
           type: type,
           colleague: colleague,
           shift: shift,
           status: status,
         );
-      }).toList();
+      }).whereType<SwapRequest>().toList();
       notifyListeners();
     } catch (e) {
       debugPrint('Error fetching swap requests: $e');
@@ -699,12 +653,12 @@ class AppController extends ChangeNotifier {
       _auditLog = data.map((json) {
         final actorJson = json['actor'] as Map<String, dynamic>?;
         return AuditEntry(
-          id: json['id'],
+          id: json['id'] as String,
           actorName: actorJson?['name'] as String? ?? 'System',
           action: json['action'] as String,
           targetType: json['target_type'] as String?,
           metadata: (json['metadata'] as Map<String, dynamic>?) ?? {},
-          createdAt: DateTime.parse(json['created_at']),
+          createdAt: DateTime.parse(json['created_at'] as String),
         );
       }).toList();
       notifyListeners();
@@ -727,8 +681,7 @@ class AppController extends ChangeNotifier {
           .select()
           .gte('date', cutoffStr)
           .order('date');
-      _dailyStats = data.map((json) {
-        return DailyStats(
+      _dailyStats = data.map((json) => DailyStats(
           date: json['date'].toString(),
           logCount: (json['log_count'] as num?)?.toInt() ?? 0,
           incidentCount: (json['incident_count'] as num?)?.toInt() ?? 0,
@@ -737,8 +690,7 @@ class AppController extends ChangeNotifier {
           swapCount: (json['swap_count'] as num?)?.toInt() ?? 0,
           approvedSwaps: (json['approved_count'] as num?)?.toInt() ?? 0,
           declinedSwaps: (json['declined_count'] as num?)?.toInt() ?? 0,
-        );
-      }).toList();
+        )).toList();
       notifyListeners();
     } catch (e) {
       debugPrint('Error fetching reports: $e');
@@ -758,16 +710,6 @@ class AppController extends ChangeNotifier {
   String _getLocalDateStr(int offsetDays) {
     final d = DateTime.now().add(Duration(days: offsetDays));
     return DateFormat('yyyy-MM-dd').format(d);
-  }
-
-  String _getShortDateStr(int offsetDays) {
-    final d = DateTime.now().add(Duration(days: offsetDays));
-    return DateFormat('MMM d').format(d);
-  }
-
-  String _getDayName(int offsetDays) {
-    final d = DateTime.now().add(Duration(days: offsetDays));
-    return DateFormat('EEEE').format(d);
   }
 
   String formatDisplayDate(String dateStr) {
@@ -813,6 +755,7 @@ class AppController extends ChangeNotifier {
   // Actions
   void toggleTheme() {
     _isDarkMode = !_isDarkMode;
+    isDarkModeNotifier.value = _isDarkMode;
     notifyListeners();
   }
 
@@ -820,13 +763,10 @@ class AppController extends ChangeNotifier {
     switch (setting) {
       case 'push':
         _pushNotifications = !_pushNotifications;
-        break;
       case 'critical':
         _criticalAlerts = !_criticalAlerts;
-        break;
       case 'haptic':
         _hapticFeedback = !_hapticFeedback;
-        break;
     }
     notifyListeners();
   }
@@ -858,7 +798,7 @@ class AppController extends ChangeNotifier {
           .update({'status': BuildingSystemStatus.operational.name})
           .eq('id', sysId);
           
-      submitNewLog(
+      await submitNewLog(
         '${sys.name} Reset',
         'System cleared and reset manually',
         LogEntryType.maintenance,
@@ -898,7 +838,7 @@ class AppController extends ChangeNotifier {
           .update({'status': LogEntryStatus.completed.displayName})
           .eq('title', 'EMERGENCY SOS TRIGGERED')
           .neq('status', LogEntryStatus.completed.displayName);
-      _insertAuditEntry('sos_resolve');
+      await _insertAuditEntry('sos_resolve');
     } catch (e) {
       debugPrint('Error resolving SOS: $e');
     }
@@ -989,7 +929,7 @@ class AppController extends ChangeNotifier {
   Future<void> updateShiftColor(String shiftId, String color) async {
     try {
       await _supabase.shifts
-          .update({'color_tag': color})
+          .update({'color_name': color})
           .eq('id', shiftId);
     } catch (e) {
       debugPrint('Error updating shift color: $e');
@@ -1007,8 +947,11 @@ class AppController extends ChangeNotifier {
   }
 
   void updateSearchQuery(String query) {
-    _searchQuery = query;
-    notifyListeners();
+    _searchDebounceTimer?.cancel();
+    _searchDebounceTimer = Timer(const Duration(milliseconds: 200), () {
+      _searchQuery = query;
+      notifyListeners();
+    });
   }
 
   void selectCategory(String category) {
@@ -1017,8 +960,11 @@ class AppController extends ChangeNotifier {
   }
 
   void updateLogSearchQuery(String query) {
-    _logSearchQuery = query;
-    notifyListeners();
+    _logSearchDebounceTimer?.cancel();
+    _logSearchDebounceTimer = Timer(const Duration(milliseconds: 200), () {
+      _logSearchQuery = query;
+      notifyListeners();
+    });
   }
 
   void updateLogDateFilter(String filter) {
@@ -1063,12 +1009,13 @@ class AppController extends ChangeNotifier {
     if (taskDesc.trim().isEmpty) return;
     final index = _upcomingShifts.indexWhere((s) => s.id == shiftId);
     if (index != -1) {
-      final tasks = List<ShiftTask>.from(_upcomingShifts[index].tasks ?? []);
-      tasks.add(ShiftTask(
-        id: 't_${_now.millisecondsSinceEpoch}',
-        desc: taskDesc.trim(),
-      ));
-      _upcomingShifts[index] = _upcomingShifts[index].copyWith(tasks: tasks);
+      final shift = _upcomingShifts[index];
+      final tasks = List<ShiftTask>.from(shift.tasks ?? [])
+        ..add(ShiftTask(
+          id: 't_${DateTime.now().millisecondsSinceEpoch}',
+          desc: taskDesc.trim(),
+        ));
+      _upcomingShifts[index] = shift.copyWith(tasks: tasks);
       notifyListeners();
       _syncTasksToSupabase(shiftId, tasks);
     }
@@ -1224,13 +1171,14 @@ class AppController extends ChangeNotifier {
 
   Future<void> updateUserRole(String userId, UserRole newRole) async {
     if (!hasPermission(Permission.manageUsers)) return;
+    final colleagueIndex = _colleagues.indexWhere((c) => c.id == userId);
+    if (colleagueIndex == -1) return;
     try {
-      // Get old role for audit
-      final colleague = _colleagues.firstWhere((c) => c.id == userId, orElse: () => _colleagues.first);
-      final oldRole = colleague.role ?? 'Unknown';
+      final colleague = _colleagues[colleagueIndex];
+      final oldRole = colleague.role;
 
       await _supabase.profiles.update({'role': newRole.displayName}).eq('id', userId);
-      _insertAuditEntry('role_change', targetType: 'profile', targetId: userId,
+      await _insertAuditEntry('role_change', targetType: 'profile', targetId: userId,
         metadata: {'old_role': oldRole, 'new_role': newRole.displayName, 'user_name': colleague.name});
       await _fetchColleagues();
     } catch (e) {
@@ -1261,7 +1209,6 @@ class AppController extends ChangeNotifier {
   void setReportsPeriod(String period) {
     _reportsPeriod = period;
     _fetchReports();
-    notifyListeners();
   }
 
   Future<void> createShift({
@@ -1343,9 +1290,68 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  void resetForLogout() {
+    _currentUserId = null;
+    _currentView = ViewType.dashboard;
+    _isSettingsOpen = false;
+    _isAddLogOpen = false;
+    _isClockedIn = false;
+    _clockInTime = null;
+    _selectedShiftId = null;
+    _activeSwapModalShiftId = null;
+    _selectedColleagueIdForSwap = null;
+    _isCreateShiftOpen = false;
+    _isAuditLogOpen = false;
+    _isNotificationPanelOpen = false;
+    _sosState = SosState.idle;
+    _searchDebounceTimer?.cancel();
+    _logSearchDebounceTimer?.cancel();
+    _searchQuery = '';
+    _selectedCategory = 'All';
+    _logSearchQuery = '';
+    _logTypeFilter = 'All';
+    _logStatusFilter = 'All';
+    _logDateFilter = 'Today';
+    _customDateStart = null;
+    _customDateEnd = null;
+    _reportsPeriod = '7d';
+    _safetyTab = SafetyTab.protocols;
+    _shiftsTab = ShiftsTab.schedule;
+
+    _subscriptions
+      ..forEach(_cancelSub)
+      ..clear();
+    _channels
+      ..forEach(_removeChannel)
+      ..clear();
+
+    _colleagues = [];
+    _swapRequests = [];
+    _upcomingShifts = [];
+    _conciergeLogs = [];
+    _safetyProtocols = [];
+    _buildingSystems = [];
+    _cameraFeeds = [];
+    _notifications = [];
+    _auditLog = [];
+    _dailyStats = [];
+
+    _init();
+    notifyListeners();
+  }
+
   @override
   void dispose() {
-    _timer?.cancel();
+    _clock.dispose();
+    _subscriptions
+      ..forEach(_cancelSub)
+      ..clear();
+    _channels
+      ..forEach(_removeChannel)
+      ..clear();
     super.dispose();
   }
+
+  static void _cancelSub(StreamSubscription<dynamic> s) => s.cancel();
+  static void _removeChannel(RealtimeChannel c) => Supabase.instance.client.removeChannel(c);
 }

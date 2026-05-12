@@ -8,41 +8,25 @@ import '../widgets/glass_card.dart';
 /// 
 /// Features glassmorphic cards, quick actions, and real-time stats.
 class DashboardScreen extends StatelessWidget {
-  final AppController controller;
 
   const DashboardScreen({super.key, required this.controller});
+  final AppController controller;
 
-  Color _getShiftColor(String? colorName, ColorScheme colorScheme) {
-    return switch (colorName) {
-      'indigo' => colorScheme.primary,
-      'emerald' => const Color(0xFF10B981),
-      'amber' => const Color(0xFFF59E0B),
-      'rose' => const Color(0xFFE11D48),
-      'purple' => const Color(0xFF8B5CF6),
-      _ => colorScheme.outline,
-    };
-  }
-
-  Color _getSystemStatusColor(BuildingSystemStatus status, ColorScheme colorScheme) {
-    return switch (status) {
+  Color _getSystemStatusColor(BuildingSystemStatus status, ColorScheme colorScheme) => switch (status) {
       BuildingSystemStatus.operational => const Color(0xFF10B981),
       BuildingSystemStatus.warning => const Color(0xFFF59E0B),
       BuildingSystemStatus.error => colorScheme.error,
     };
-  }
 
-  IconData _getSystemIcon(BuildingSystemIconType type) {
-    return switch (type) {
+  IconData _getSystemIcon(BuildingSystemIconType type) => switch (type) {
       BuildingSystemIconType.elevator => Icons.elevator,
       BuildingSystemIconType.hvac => Icons.ac_unit,
       BuildingSystemIconType.garage => Icons.garage,
       BuildingSystemIconType.fire => Icons.local_fire_department,
     };
-  }
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
+  Widget build(BuildContext context) => ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         final theme = Theme.of(context);
@@ -94,7 +78,7 @@ class DashboardScreen extends StatelessWidget {
                       height: 48,
                       decoration: BoxDecoration(
                         color: controller.isClockedIn
-                          ? const Color(0xFF10B981).withOpacity(0.2)
+                          ? const Color(0xFF10B981).withValues(alpha: 0.2)
                           : colorScheme.surfaceContainerHighest,
                         shape: BoxShape.circle,
                       ),
@@ -178,7 +162,7 @@ class DashboardScreen extends StatelessWidget {
                       icon: Icons.people_outline,
                       label: 'New\nVisitor',
                       color: Colors.amber,
-                      onTap: () => controller.openAddLog(LogEntryType.visitor),
+                      onTap: controller.openAddLog,
                     ),
                     const Gap(12),
                     _QuickActionButton(
@@ -249,7 +233,7 @@ class DashboardScreen extends StatelessWidget {
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: statusColor.withOpacity(0.5),
+                                        color: statusColor.withValues(alpha: 0.5),
                                         blurRadius: 6,
                                       ),
                                     ],
@@ -381,14 +365,9 @@ class DashboardScreen extends StatelessWidget {
         );
       },
     );
-  }
 }
 
 class _QuickActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final MaterialColor color;
-  final VoidCallback onTap;
 
   const _QuickActionButton({
     required this.icon,
@@ -396,6 +375,10 @@ class _QuickActionButton extends StatelessWidget {
     required this.color,
     required this.onTap,
   });
+  final IconData icon;
+  final String label;
+  final MaterialColor color;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -413,7 +396,7 @@ class _QuickActionButton extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: color.shade100.withOpacity(
+                  color: color.shade100.withValues(alpha: 
                     theme.brightness == Brightness.dark ? 0.2 : 0.8
                   ),
                   shape: BoxShape.circle,
@@ -445,10 +428,6 @@ class _QuickActionButton extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String value;
-  final String label;
 
   const _StatCard({
     required this.icon,
@@ -456,6 +435,10 @@ class _StatCard extends StatelessWidget {
     required this.value,
     required this.label,
   });
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -475,8 +458,8 @@ class _StatCard extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  iconColor.withOpacity(theme.brightness == Brightness.dark ? 0.4 : 0.2),
-                  iconColor.withOpacity(theme.brightness == Brightness.dark ? 0.2 : 0.1),
+                  iconColor.withValues(alpha: theme.brightness == Brightness.dark ? 0.4 : 0.2),
+                  iconColor.withValues(alpha: theme.brightness == Brightness.dark ? 0.2 : 0.1),
                 ],
               ),
               shape: BoxShape.circle,

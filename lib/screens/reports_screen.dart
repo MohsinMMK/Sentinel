@@ -4,13 +4,12 @@ import '../controllers/app_controller.dart';
 import '../widgets/glass_card.dart';
 
 class ReportsScreen extends StatelessWidget {
-  final AppController controller;
 
   const ReportsScreen({super.key, required this.controller});
+  final AppController controller;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
+  Widget build(BuildContext context) => ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         final theme = Theme.of(context);
@@ -153,7 +152,7 @@ class ReportsScreen extends StatelessWidget {
                                 ? const Color(0xFFE11D48)
                                 : s.logCount > 0
                                     ? colorScheme.primary
-                                    : colorScheme.outline.withOpacity(0.3);
+                                    : colorScheme.outline.withValues(alpha: 0.3);
                             return Expanded(
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 1),
@@ -187,8 +186,7 @@ class ReportsScreen extends StatelessWidget {
                 ),
               ),
               const Gap(12),
-              ...controller.conciergeLogs.take(10).map((log) {
-                return GlassCard(
+              ...controller.conciergeLogs.take(10).map((log) => GlassCard(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(14),
                   child: Row(
@@ -225,22 +223,16 @@ class ReportsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                );
-              }),
+                )),
               const Gap(100),
             ],
           ),
         );
       },
     );
-  }
 }
 
 class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String value;
-  final String label;
 
   const _StatCard({
     required this.icon,
@@ -248,6 +240,10 @@ class _StatCard extends StatelessWidget {
     required this.value,
     required this.label,
   });
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -267,8 +263,8 @@ class _StatCard extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  iconColor.withOpacity(theme.brightness == Brightness.dark ? 0.4 : 0.2),
-                  iconColor.withOpacity(theme.brightness == Brightness.dark ? 0.2 : 0.1),
+                  iconColor.withValues(alpha: theme.brightness == Brightness.dark ? 0.4 : 0.2),
+                  iconColor.withValues(alpha: theme.brightness == Brightness.dark ? 0.2 : 0.1),
                 ],
               ),
               shape: BoxShape.circle,

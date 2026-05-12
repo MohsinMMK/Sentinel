@@ -5,9 +5,9 @@ import '../models/models.dart';
 import 'glass_card.dart';
 
 class AdminPanelModal extends StatelessWidget {
-  final AppController controller;
 
   const AdminPanelModal({super.key, required this.controller});
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -15,9 +15,9 @@ class AdminPanelModal extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return GestureDetector(
-      onTap: () => controller.closeAdminPanel(),
-      child: Container(
-        color: colorScheme.scrim.withOpacity(0.5),
+      onTap: controller.closeAdminPanel,
+      child: ColoredBox(
+        color: colorScheme.scrim.withValues(alpha: 0.5),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Column(
@@ -27,8 +27,8 @@ class AdminPanelModal extends StatelessWidget {
                 onTap: () {},
                 child: GlassCard(
                   backgroundColor: theme.brightness == Brightness.dark
-                      ? colorScheme.surfaceContainerHighest.withOpacity(0.95)
-                      : colorScheme.surface.withOpacity(0.95),
+                      ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.95)
+                      : colorScheme.surface.withValues(alpha: 0.95),
                   padding: const EdgeInsets.all(24),
                   borderRadius: 32,
                   margin: const EdgeInsets.all(16),
@@ -45,7 +45,7 @@ class AdminPanelModal extends StatelessWidget {
                             width: 40,
                             height: 6,
                             decoration: BoxDecoration(
-                              color: colorScheme.outline.withOpacity(0.5),
+                              color: colorScheme.outline.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
@@ -92,7 +92,7 @@ class AdminPanelModal extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton(
-                            onPressed: () => controller.closeAdminPanel(),
+                            onPressed: controller.closeAdminPanel,
                             child: const Text(
                               'Done',
                               style: TextStyle(
@@ -116,13 +116,13 @@ class AdminPanelModal extends StatelessWidget {
 }
 
 class _UserRoleRow extends StatelessWidget {
-  final Colleague user;
-  final AppController controller;
 
   const _UserRoleRow({
     required this.user,
     required this.controller,
   });
+  final Colleague user;
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +132,7 @@ class _UserRoleRow extends StatelessWidget {
 
     return Card(
       elevation: 0,
-      color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -175,7 +175,7 @@ class _UserRoleRow extends StatelessWidget {
                 color: colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: colorScheme.outline.withOpacity(0.2),
+                  color: colorScheme.outline.withValues(alpha: 0.2),
                 ),
               ),
               child: DropdownButtonHideUnderline(
@@ -187,12 +187,10 @@ class _UserRoleRow extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                     color: colorScheme.onSurfaceVariant,
                   ),
-                  items: UserRole.values.map((role) {
-                    return DropdownMenuItem(
+                  items: UserRole.values.map((role) => DropdownMenuItem(
                       value: role,
                       child: Text(role.displayName),
-                    );
-                  }).toList(),
+                    )).toList(),
                   onChanged: (newRole) {
                     if (newRole != null && newRole != currentRole) {
                       controller.updateUserRole(user.id, newRole);

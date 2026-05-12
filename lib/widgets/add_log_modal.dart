@@ -5,9 +5,9 @@ import '../models/models.dart';
 import 'glass_card.dart';
 
 class AddLogModal extends StatefulWidget {
-  final AppController controller;
 
   const AddLogModal({super.key, required this.controller});
+  final AppController controller;
 
   @override
   State<AddLogModal> createState() => _AddLogModalState();
@@ -86,8 +86,8 @@ class _AddLogModalState extends State<AddLogModal> {
     
     return GestureDetector(
       onTap: () => widget.controller.closeAddLog(),
-      child: Container(
-        color: colorScheme.scrim.withOpacity(0.5),
+      child: ColoredBox(
+        color: colorScheme.scrim.withValues(alpha: 0.5),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Column(
@@ -96,7 +96,7 @@ class _AddLogModalState extends State<AddLogModal> {
               GestureDetector(
                 onTap: () {}, // Prevent tap from closing
                 child: GlassCard(
-                  backgroundColor: colorScheme.surfaceContainerHighest.withOpacity(0.95),
+                  backgroundColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.95),
                   padding: const EdgeInsets.all(24),
                   borderRadius: 32,
                   margin: const EdgeInsets.all(16),
@@ -109,7 +109,7 @@ class _AddLogModalState extends State<AddLogModal> {
                           width: 40,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: colorScheme.outline.withOpacity(0.5),
+                            color: colorScheme.outline.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -168,7 +168,7 @@ class _AddLogModalState extends State<AddLogModal> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
-                              color: colorScheme.surfaceContainerHighest.withOpacity(0.8),
+                              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: colorScheme.outline,
@@ -184,15 +184,13 @@ class _AddLogModalState extends State<AddLogModal> {
                                   fontWeight: FontWeight.w600,
                                   color: colorScheme.onSurface,
                                 ),
-                                items: LogEntryType.values.map((type) {
-                                  return DropdownMenuItem(
+                                items: LogEntryType.values.map((type) => DropdownMenuItem(
                                     value: type,
                                     child: Text(
                                       type.displayName[0].toUpperCase() + 
                                       type.displayName.substring(1),
                                     ),
-                                  );
-                                }).toList(),
+                                  )).toList(),
                                 onChanged: (value) {
                                   if (value != null) {
                                     setState(() {
@@ -244,7 +242,7 @@ class _AddLogModalState extends State<AddLogModal> {
                                 borderRadius: BorderRadius.circular(24),
                               ),
                               elevation: 8,
-                              shadowColor: colorScheme.primary.withOpacity(0.3),
+                              shadowColor: colorScheme.primary.withValues(alpha: 0.3),
                             ),
                             child: const Text(
                               'Save Entry',
@@ -269,15 +267,15 @@ class _AddLogModalState extends State<AddLogModal> {
 }
 
 class _FakeInput extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
 
   const _FakeInput({
     required this.label,
     required this.value,
     required this.icon,
   });
+  final String label;
+  final String value;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -286,10 +284,10 @@ class _FakeInput extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withOpacity(0.8),
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: colorScheme.outline.withOpacity(0.5),
+          color: colorScheme.outline.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
@@ -330,15 +328,15 @@ class _FakeInput extends StatelessWidget {
 }
 
 class _TextInput extends StatelessWidget {
-  final String label;
-  final String hint;
-  final TextEditingController controller;
 
   const _TextInput({
     required this.label,
     required this.hint,
     required this.controller,
   });
+  final String label;
+  final String hint;
+  final TextEditingController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -357,9 +355,9 @@ class _TextInput extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
+        DecoratedBox(
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest.withOpacity(0.8),
+            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: colorScheme.outline,

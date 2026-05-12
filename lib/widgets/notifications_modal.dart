@@ -2,31 +2,25 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../controllers/app_controller.dart';
-import '../models/models.dart';
-import 'glass_card.dart';
 
 class NotificationsModal extends StatelessWidget {
-  final AppController controller;
 
   const NotificationsModal({super.key, required this.controller});
+  final AppController controller;
 
-  IconData _iconForType(String type) {
-    return switch (type) {
+  IconData _iconForType(String type) => switch (type) {
       'sos' => Icons.warning_amber_rounded,
       'swap' => Icons.swap_horiz_rounded,
       'system' => Icons.settings_rounded,
       _ => Icons.notifications_outlined,
     };
-  }
 
-  Color _colorForType(String type, ColorScheme colorScheme) {
-    return switch (type) {
+  Color _colorForType(String type, ColorScheme colorScheme) => switch (type) {
       'sos' => colorScheme.error,
       'swap' => const Color(0xFF6366F1),
       'system' => const Color(0xFFF59E0B),
       _ => colorScheme.primary,
     };
-  }
 
   String _timeAgo(DateTime createdAt) {
     final diff = DateTime.now().difference(createdAt);
@@ -45,9 +39,9 @@ class NotificationsModal extends StatelessWidget {
     final notifications = controller.notifications;
 
     return GestureDetector(
-      onTap: () => controller.closeNotificationPanel(),
-      child: Container(
-        color: Colors.black.withOpacity(0.3),
+      onTap: controller.closeNotificationPanel,
+      child: ColoredBox(
+        color: Colors.black.withValues(alpha: 0.3),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
           child: Align(
@@ -59,15 +53,15 @@ class NotificationsModal extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 80, right: 16, bottom: 80),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? colorScheme.surface.withOpacity(0.95)
+                      ? colorScheme.surface.withValues(alpha: 0.95)
                       : colorScheme.surface,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: colorScheme.outlineVariant.withOpacity(0.3),
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.3),
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: colorScheme.shadow.withOpacity(0.2),
+                      color: colorScheme.shadow.withValues(alpha: 0.2),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
@@ -91,7 +85,7 @@ class NotificationsModal extends StatelessWidget {
                           ),
                           if (controller.unreadNotificationCount > 0)
                             GestureDetector(
-                              onTap: () => controller.markAllNotificationsRead(),
+                              onTap: controller.markAllNotificationsRead,
                               child: Text(
                                 'Mark all read',
                                 style: theme.textTheme.labelMedium?.copyWith(
@@ -103,7 +97,7 @@ class NotificationsModal extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Divider(height: 1, color: colorScheme.outlineVariant.withOpacity(0.3)),
+                    Divider(height: 1, color: colorScheme.outlineVariant.withValues(alpha: 0.3)),
                     // List
                     Flexible(
                       child: notifications.isEmpty
@@ -115,7 +109,7 @@ class NotificationsModal extends StatelessWidget {
                                   Icon(
                                     Icons.notifications_none_rounded,
                                     size: 48,
-                                    color: colorScheme.onSurfaceVariant.withOpacity(0.5),
+                                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                                   ),
                                   const Gap(12),
                                   Text(
@@ -135,7 +129,7 @@ class NotificationsModal extends StatelessWidget {
                                 height: 1,
                                 indent: 20,
                                 endIndent: 20,
-                                color: colorScheme.outlineVariant.withOpacity(0.2),
+                                color: colorScheme.outlineVariant.withValues(alpha: 0.2),
                               ),
                               itemBuilder: (context, index) {
                                 final n = notifications[index];
@@ -146,7 +140,7 @@ class NotificationsModal extends StatelessWidget {
                                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                                     color: n.isRead
                                         ? Colors.transparent
-                                        : colorScheme.primaryContainer.withOpacity(0.08),
+                                        : colorScheme.primaryContainer.withValues(alpha: 0.08),
                                     child: Row(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
@@ -154,7 +148,7 @@ class NotificationsModal extends StatelessWidget {
                                           width: 36,
                                           height: 36,
                                           decoration: BoxDecoration(
-                                            color: typeColor.withOpacity(0.15),
+                                            color: typeColor.withValues(alpha: 0.15),
                                             shape: BoxShape.circle,
                                           ),
                                           child: Icon(
@@ -188,7 +182,7 @@ class NotificationsModal extends StatelessWidget {
                                               Text(
                                                 _timeAgo(n.createdAt),
                                                 style: theme.textTheme.labelSmall?.copyWith(
-                                                  color: colorScheme.onSurfaceVariant.withOpacity(0.7),
+                                                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                                                 ),
                                               ),
                                             ],
