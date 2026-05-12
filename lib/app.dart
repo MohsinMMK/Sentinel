@@ -16,6 +16,7 @@ import 'widgets/audit_log_modal.dart';
 import 'widgets/bottom_nav.dart';
 import 'widgets/create_shift_modal.dart';
 import 'widgets/notifications_modal.dart';
+import 'widgets/offline_banner.dart';
 import 'widgets/settings_modal.dart';
 import 'widgets/shift_details_modal.dart';
 import 'widgets/sos_button.dart';
@@ -187,6 +188,8 @@ class _MainScreen extends StatelessWidget {
                   listenable: controller,
                   builder: (context, _) => StatusBar(controller: controller),
                 ),
+                // Offline Banner
+                OfflineBanner(controller: controller),
                 // Header
                 ListenableBuilder(
                   listenable: controller,

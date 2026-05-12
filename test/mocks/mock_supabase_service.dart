@@ -1,5 +1,5 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sentinel/services/supabase_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Minimal mock of [SupabaseService] for unit/widget tests.
 /// All database operations are no-ops or return empty values.
@@ -14,14 +14,10 @@ class MockSupabaseService implements SupabaseService {
   Stream<AuthState> get authStateChanges => const Stream.empty();
 
   @override
-  Future<AuthResponse> signInWithEmailPassword(String email, String password) async {
-    return AuthResponse();
-  }
+  Future<AuthResponse> signInWithEmailPassword(String email, String password) async => AuthResponse();
 
   @override
-  Future<AuthResponse> signUpWithEmailPassword(String email, String password, String name, String role) async {
-    return AuthResponse();
-  }
+  Future<AuthResponse> signUpWithEmailPassword(String email, String password, String name, String role) async => AuthResponse();
 
   @override
   Future<void> signOut() async {}
@@ -54,9 +50,7 @@ class MockSupabaseService implements SupabaseService {
   SupabaseQueryBuilder get auditLog => throw UnimplementedError();
 
   @override
-  RealtimeChannel subscribeToTable(String table, void Function(PostgresChangePayload) callback) {
-    return FakeRealtimeChannel();
-  }
+  RealtimeChannel subscribeToTable(String table, void Function(PostgresChangePayload) callback) => FakeRealtimeChannel();
 
   @override
   Future<void> dispose() async {}
@@ -65,15 +59,6 @@ class MockSupabaseService implements SupabaseService {
 class FakeRealtimeChannel implements RealtimeChannel {
   @override
   String get topic => 'fake';
-
-  @override
-  RealtimeChannel on(String type, Function(dynamic) callback) => this;
-
-  @override
-  RealtimeChannel subscribe([Function(String, [String?])? callback]) => this;
-
-  @override
-  RealtimeChannel unsubscribe([Function(String, [String?])? callback]) => this;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

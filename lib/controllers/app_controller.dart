@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -19,11 +20,48 @@ class AppController extends ChangeNotifier {
 
   AppController() {
     _init();
+    _initConnectivity();
   }
   final _supabase = SupabaseService();
   String? _currentUserId;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   final List<RealtimeChannel> _channels = [];
+
+  // Connectivity
+  bool _isOnline = true;
+  bool get isOnline => _isOnline;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+
+  void _initConnectivity() {
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
+      final wasOnline = _isOnline;
+      _isOnline = results.isNotEmpty && !results.contains(ConnectivityResult.none);
+      if (wasOnline != _isOnline) {
+        notifyListeners();
+        if (_isOnline && _currentUserId != null) {
+          // Refresh key data when coming back online
+          _fetchShifts();
+          _fetchSwapRequests();
+        }
+      }
+    });
+  }
+
+  /// Retry wrapper for async Supabase calls.
+  static Future<T?> _withRetry<T>(Future<T> Function() fn, {int retries = 3}) async {
+    for (var attempt = 0; attempt < retries; attempt++) {
+      try {
+        return await fn();
+      } catch (e) {
+        if (attempt == retries - 1) {
+          debugPrint('Retry exhausted after $retries attempts: $e');
+          return null;
+        }
+        await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+      }
+    }
+    return null;
+  }
 
   // Live Clock — isolated in its own ValueNotifier so time updates don't
   // rebuild the entire app. Widgets use ValueListenableBuilder to listen
@@ -360,8 +398,9 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> _fetchColleagues() async {
+    final data = await _withRetry(() => _supabase.profiles.select().order('name'));
+    if (data == null) return;
     try {
-      final data = await _supabase.profiles.select().order('name');
       _colleagues = data.map((json) {
         final name = json['name'] as String;
         String initials = '';
@@ -390,7 +429,7 @@ class AppController extends ChangeNotifier {
       }).toList();
       notifyListeners();
     } catch (e) {
-      debugPrint('Error fetching colleagues: $e');
+      debugPrint('Error mapping colleagues: $e');
     }
   }
 
@@ -527,8 +566,9 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> _fetchShifts() async {
+    final data = await _withRetry(() => _supabase.shifts.select());
+    if (data == null) return;
     try {
-      final data = await _supabase.shifts.select();
       _upcomingShifts = data.map((json) {
         final start = DateTime.parse(json['start_time'] as String);
         final end = DateTime.parse(json['end_time'] as String);
@@ -560,14 +600,13 @@ class AppController extends ChangeNotifier {
       
       notifyListeners();
     } catch (e) {
-      debugPrint('Error fetching shifts: $e');
+      debugPrint('Error mapping shifts: $e');
     }
   }
 
   Future<void> _fetchSwapRequests() async {
     if (_currentUserId == null) return;
-    try {
-      final data = await _supabase.swapRequests
+    final data = await _withRetry(() => _supabase.swapRequests
           .select('''
             *,
             shift:shifts(*),
@@ -575,8 +614,10 @@ class AppController extends ChangeNotifier {
             target:profiles!target_id(*)
           ''')
           .or('requestor_id.eq.$_currentUserId,target_id.eq.$_currentUserId')
-          .order('timestamp', ascending: false);
+          .order('timestamp', ascending: false));
 
+    if (data == null) return;
+    try {
       _swapRequests = data.map((json) {
         final isOutgoing = json['requestor_id'] == _currentUserId;
         final type = isOutgoing ? SwapRequestType.outgoing : SwapRequestType.incoming;
@@ -640,16 +681,17 @@ class AppController extends ChangeNotifier {
       }).whereType<SwapRequest>().toList();
       notifyListeners();
     } catch (e) {
-      debugPrint('Error fetching swap requests: $e');
+      debugPrint('Error mapping swap requests: $e');
     }
   }
 
   Future<void> _fetchAuditLog() async {
-    try {
-      final data = await _supabase.auditLog
+    final data = await _withRetry(() => _supabase.auditLog
           .select('*, actor:profiles!actor_id(name)')
           .order('created_at', ascending: false)
-          .limit(100);
+          .limit(100));
+    if (data == null) return;
+    try {
       _auditLog = data.map((json) {
         final actorJson = json['actor'] as Map<String, dynamic>?;
         return AuditEntry(
@@ -663,7 +705,7 @@ class AppController extends ChangeNotifier {
       }).toList();
       notifyListeners();
     } catch (e) {
-      debugPrint('Error fetching audit log: $e');
+      debugPrint('Error mapping audit log: $e');
     }
   }
 
@@ -677,10 +719,11 @@ class AppController extends ChangeNotifier {
       final cutoff = DateTime.now().subtract(Duration(days: days));
       final cutoffStr = '${cutoff.year}-${cutoff.month.toString().padLeft(2, '0')}-${cutoff.day.toString().padLeft(2, '0')}';
 
-      final data = await _supabase.client.from('daily_stats')
+      final data = await _withRetry(() => _supabase.client.from('daily_stats')
           .select()
           .gte('date', cutoffStr)
-          .order('date');
+          .order('date'));
+      if (data == null) return;
       _dailyStats = data.map((json) => DailyStats(
           date: json['date'].toString(),
           logCount: (json['log_count'] as num?)?.toInt() ?? 0,
@@ -693,7 +736,7 @@ class AppController extends ChangeNotifier {
         )).toList();
       notifyListeners();
     } catch (e) {
-      debugPrint('Error fetching reports: $e');
+      debugPrint('Error mapping reports: $e');
     }
   }
 
@@ -1324,6 +1367,8 @@ class AppController extends ChangeNotifier {
     _channels
       ..forEach(_removeChannel)
       ..clear();
+    _connectivitySub?.cancel();
+    _connectivitySub = null;
 
     _colleagues = [];
     _swapRequests = [];
@@ -1349,6 +1394,7 @@ class AppController extends ChangeNotifier {
     _channels
       ..forEach(_removeChannel)
       ..clear();
+    _connectivitySub?.cancel();
     super.dispose();
   }
 

@@ -55,7 +55,7 @@ void main() {
 
     test('dispose cancels timer safely', () {
       final clock = ClockNotifier();
-      expect(() => clock.dispose(), returnsNormally);
+      expect(clock.dispose, returnsNormally);
     });
   });
 }

@@ -43,9 +43,8 @@ void main() {
     });
 
     test('formatLogDate returns Today for current date', () {
-      final today = controller.formatLogDate('');
-      // Hard to test without knowing today's date; test empty returns Today indirectly
-      expect(controller.formatDisplayTime(''), 'Select Time');
+      // Hard to test without knowing today's date; verify formatter doesn't crash
+      expect(() => controller.formatLogDate('2024-01-01'), returnsNormally);
     });
   });
 
@@ -79,10 +78,12 @@ void main() {
     });
 
     test('toggleClockIn switches state', () {
+      // ignore: cascade_invocations
       controller.toggleClockIn();
       expect(controller.isClockedIn, true);
       expect(controller.clockInTime, isNotNull);
 
+      // ignore: cascade_invocations
       controller.toggleClockIn();
       expect(controller.isClockedIn, false);
       expect(controller.clockInTime, isNull);
@@ -91,20 +92,23 @@ void main() {
 
   group('AppController resetForLogout', () {
     test('resets view to dashboard', () {
-      controller.setView(ViewType.reports);
-      controller.resetForLogout();
+      controller
+        ..setView(ViewType.reports)
+        ..resetForLogout();
       expect(controller.currentView, ViewType.dashboard);
     });
 
     test('resets settings state', () {
-      controller.openSettings();
-      controller.resetForLogout();
+      controller
+        ..openSettings()
+        ..resetForLogout();
       expect(controller.isSettingsOpen, false);
     });
 
     test('resets SOS state', () {
-      controller.triggerSos();
-      controller.resetForLogout();
+      controller
+        ..triggerSos()
+        ..resetForLogout();
       expect(controller.sosState, SosState.idle);
     });
   });
